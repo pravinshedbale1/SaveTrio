@@ -4,7 +4,7 @@ Savetrio helps people keep track of their cards and company or family discounts.
 
 ## Run locally
 
-Install Node.js 22 or newer and Java 21 or newer. Then install the dependencies.
+Install Node.js 22 or newer and Java 25 or newer. Then install the dependencies.
 
 ```sh
 npm ci
