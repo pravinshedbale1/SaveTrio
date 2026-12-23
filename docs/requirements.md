@@ -220,7 +220,7 @@ Every requirement has one number. “Existing” means a common feature or appro
 - **Why it is needed** — The solo project must remain usable, private and free to run within the planned hosting and database limits.
 - **Existing or new** — Existing.
 - **It's done when...**
-  - The phase 1 app works on phone and desktop screens, including at 360 px width without sideways scrolling.
+  - The phase 1 app adapts to phone, tablet and desktop screens, including at 360 px width without sideways scrolling. Wider screens use the available space for navigation, forms and record grids.
   - Users can read and change their own private data. Tests confirm that another account cannot access it by calling Firestore directly without permission.
   - All later phases follow the same access rules for new data, including circle records and agreements.
   - The app uses simple English, shows a loading state and handles slow connections, failed saves and quota errors clearly. Retrying a failed action does not create duplicate records.
@@ -239,7 +239,7 @@ Every requirement has one number. “Existing” means a common feature or appro
 | R6 | Price calculation using my own discounts | 1 | Existing | Not started |
 | R7 | Results page | 1 | Existing, with new confidence labels | Not started |
 | R8 | Delete my data | 1 | Existing | Current records and login deletion verified locally; purchase cleanup pending |
-| R9 | App foundations and privacy | 1 | Existing | Private wallet and phone layout verified locally; live Spark project and rules verified; owner data test pending |
+| R9 | App foundations and privacy | 1 | Existing | Private wallet and responsive phone, tablet and desktop layouts verified locally; live Spark project and rules verified; owner data test pending |
 
 ### Phase 2 — My circle and three levels
 

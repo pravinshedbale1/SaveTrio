@@ -47,23 +47,25 @@ export function Login({ service, mode, showEmail }: {
       <h1>{register ? 'Create account' : reset ? 'Reset password' : 'Welcome to Savetrio'}</h1>
       <p>{register ? 'Start keeping track of your savings.' : reset ? 'Enter your email to get a reset link.' : 'Keep your cards and discounts together.'}</p>
     </div>
-    {mode === 'login' && <button className="secondary google" disabled={busy} onClick={() => void run(service.google)}>
-      <span className="google-mark" aria-hidden="true">G</span> Continue with Google
-    </button>}
-    {showEmail && <>
-      {mode === 'login' && <div className="divider"><span>or</span></div>}
-      <form onSubmit={submit} className="form-stack">
-        {register && <Field label="Name"><input required autoComplete="name" value={name} onChange={e => setName(e.target.value)} /></Field>}
-        <Field label="Email"><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></Field>
-        {!reset && <Field label="Password"><input required type="password" autoComplete={register ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} /></Field>}
-        {register && <Field label="Password again"><input required type="password" autoComplete="new-password" value={repeat} onChange={e => setRepeat(e.target.value)} /></Field>}
-        {mode === 'login' && <Link className="text-link self-end" to="/reset">Forgot password?</Link>}
-        <button className="primary" disabled={busy}>{busy ? 'Please wait…' : register ? 'Create account' : reset ? 'Send reset link' : 'Log in'}</button>
-      </form>
-      {!reset && <p className="hint hackathon">This is a hackathon project. Use a new password, not your real one.</p>}
-      {mode === 'login' && <p className="auth-footer">New here? <Link className="text-link" to="/register">Create account</Link></p>}
-    </>}
-    {mode !== 'login' && <p className="auth-footer"><Link className="text-link" to="/login">Back to log in</Link></p>}
-    <Message>{message}</Message>
+    <div className="auth-controls">
+      {mode === 'login' && <button className="secondary google" disabled={busy} onClick={() => void run(service.google)}>
+        <span className="google-mark" aria-hidden="true">G</span> Continue with Google
+      </button>}
+      {showEmail && <>
+        {mode === 'login' && <div className="divider"><span>or</span></div>}
+        <form onSubmit={submit} className="form-stack">
+          {register && <Field label="Name"><input required autoComplete="name" value={name} onChange={e => setName(e.target.value)} /></Field>}
+          <Field label="Email"><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></Field>
+          {!reset && <Field label="Password"><input required type="password" autoComplete={register ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} /></Field>}
+          {register && <Field label="Password again"><input required type="password" autoComplete="new-password" value={repeat} onChange={e => setRepeat(e.target.value)} /></Field>}
+          {mode === 'login' && <Link className="text-link self-end" to="/reset">Forgot password?</Link>}
+          <button className="primary" disabled={busy}>{busy ? 'Please wait…' : register ? 'Create account' : reset ? 'Send reset link' : 'Log in'}</button>
+        </form>
+        {!reset && <p className="hint hackathon">This is a hackathon project. Use a new password, not your real one.</p>}
+        {mode === 'login' && <p className="auth-footer">New here? <Link className="text-link" to="/register">Create account</Link></p>}
+      </>}
+      {mode !== 'login' && <p className="auth-footer"><Link className="text-link" to="/login">Back to log in</Link></p>}
+      <Message>{message}</Message>
+    </div>
   </section>
 }

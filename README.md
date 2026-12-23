@@ -67,7 +67,7 @@ npm run test:e2e
 npm run build
 ```
 
-The browser tests cover phone widths of 360 and 390 pixels, registration, the Google popup, wallet persistence, editing and account deletion.
+The browser tests cover registration, the Google popup, wallet persistence, editing, account deletion and responsive layouts at phone, tablet and desktop widths from 320 to 1920 pixels.
 
 ## Configuration
 

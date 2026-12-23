@@ -105,3 +105,11 @@ The model and reasoning level for all four steps were verified from the local Co
 - **What went wrong** — Firebase activation initially returned permission denied until the owner accepted Firebase's terms. The Firestore API had to be enabled before database creation. After auth provisioning, one early verification read returned incomplete configuration, which a later read confirmed was correct.
 - **What I changed or rejected** — Used the explicitly approved account and existing project, left billing disabled and deployed only the database rules and auth providers. Created a separately configured local live preview, kept the emulator available and kept the SDK settings out of Git. The CLI provisioned Authentication with Identity Platform on Spark, subject to its 3,000 daily active user limit for Google and email/password. Used the owner-approved support email for Google sign-in without including it in the repository.
 - **Proof** — [Firebase project](https://console.firebase.google.com/project/savetrio-hackathon/overview), [Authentication settings](https://console.firebase.google.com/project/savetrio-hackathon/authentication/providers), [Firestore rules](https://console.firebase.google.com/project/savetrio-hackathon/firestore/databases/-default-/rules), [Tested rules and app](https://github.com/pravinshedbale1/SaveTrio/pull/3).
+
+### Live preview follow-up — R9 responsive layout
+
+- **Stage and capability** — Build and Test using GPT-6.2 Sol, Medium, AGENTS.md rules and Playwright browser tests.
+- **Finding** — The owner noticed that the desktop preview was confined to a 560 px phone-width shell.
+- **Change** — Removed the shell width restriction and provided a responsive sign-in layout, wallet sidebar, multi-column record grid, two-column editors and profile layout. Small screens keep stacked controls.
+- **Result** — TypeScript, lint, 13 feature tests and build passed. A new emulator browser test verified login, wallet, card and discount editors and profile at 320, 360, 390, 768, 1024, 1440 and 1920 pixels without horizontal scrolling. Visually checked the desktop and mobile layouts. The live preview loaded the new layout. No Firebase configuration or permissions were changed.
+- **Proof** — [PR #4](https://github.com/pravinshedbale1/SaveTrio/pull/4).
