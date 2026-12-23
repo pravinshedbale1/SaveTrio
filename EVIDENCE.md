@@ -10,6 +10,7 @@ Record one row and one detailed entry for every completed step. Use the actual m
 | 4. Set up Codex for this repo | Plan | GPT-6.2 Sol, Medium | AGENTS.md, custom agents, config.toml | [PR #1](https://github.com/pravinshedbale1/SaveTrio/pull/1) |
 | 5. Project setup and GitHub checks | Build | GPT-6 Luna, High | GitHub Actions, @codex review | [PR #2](https://github.com/pravinshedbale1/SaveTrio/pull/2) |
 | 6. Login and private wallet | Build, Test, Review | GPT-6.2 Sol, Medium | Firebase Emulator Suite, Playwright, security reviewer | [PR #3](https://github.com/pravinshedbale1/SaveTrio/pull/3) |
+| 7. Live Firebase setup | Ship | GPT-6.2 Sol, Medium | Firebase CLI, authenticated API verification, browser smoke test | [Firebase project](https://console.firebase.google.com/project/savetrio-hackathon/overview) |
 
 The model and reasoning level for all four steps were verified from the local Codex session metadata. The hackathon stages are Understand, Plan, Build, Test, Review, Document, Ship and Automate. Add evidence as each stage is performed.
 
@@ -92,3 +93,15 @@ The model and reasoning level for all four steps were verified from the local Co
 - **Change** — Leave credential validation to Firebase Authentication and retain sensitive-number validation for profile names and wallet records. Added regression checks for registering and logging in with long digit sequences and logging in after resetting a password.
 - **Result** — TypeScript, lint, static build and 13 feature tests passed locally. The updated emulator tests passed in CI. The first browser test filled the previous login form before the reset route finished loading, so the reset request was never submitted. Waiting for the reset and login headings fixed the test. The full phone wallet and password-reset browser flow passed locally. The report-only security review found no new issues.
 - **Proof** — [PR #3](https://github.com/pravinshedbale1/SaveTrio/pull/3).
+
+## Step 7 — Live Firebase setup
+
+- **Date** — 23 December 2026.
+- **Stage** — Ship.
+- **Model and level** — GPT-6.2 Sol, Medium.
+- **Why this level** — Project setup is straightforward, but checking the account, billing and live database permissions needs care.
+- **Codex capability** — Firebase CLI, authenticated API verification and browser smoke test.
+- **Result** — The owner approved and activated `savetrio-hackathon`. Created the web app and the default Standard Firestore database in Mumbai with deletion protection. Deployed the tested private-wallet rules and enabled Google and email/password authentication. Verified that billing is disabled, no billing account is linked, email enumeration protection is enabled and accounts use one email address. The live preview reached the real Google sign-in page and returned a neutral error for a fictional unregistered email. Two unauthenticated Firestore requests returned HTTP 403. Lint, TypeScript, build and all 13 feature tests passed locally. No live test accounts were created. Successful sign-in and wallet saves by the owner still need to be checked. The GitHub Pages site is a later step.
+- **What went wrong** — Firebase activation initially returned permission denied until the owner accepted Firebase's terms. The Firestore API had to be enabled before database creation. After auth provisioning, one early verification read returned incomplete configuration, which a later read confirmed was correct.
+- **What I changed or rejected** — Used the explicitly approved account and existing project, left billing disabled and deployed only the database rules and auth providers. Created a separately configured local live preview, kept the emulator available and kept the SDK settings out of Git. The CLI provisioned Authentication with Identity Platform on Spark, subject to its 3,000 daily active user limit for Google and email/password. Used the owner-approved support email for Google sign-in without including it in the repository.
+- **Proof** — [Firebase project](https://console.firebase.google.com/project/savetrio-hackathon/overview), [Authentication settings](https://console.firebase.google.com/project/savetrio-hackathon/authentication/providers), [Firestore rules](https://console.firebase.google.com/project/savetrio-hackathon/firestore/databases/-default-/rules), [Tested rules and app](https://github.com/pravinshedbale1/SaveTrio/pull/3).

@@ -231,15 +231,15 @@ Every requirement has one number. “Existing” means a common feature or appro
 
 | Requirement number | Name | Phase | Existing or new | Status |
 | --- | --- | --- | --- | --- |
-| R1 | Google sign-in | 1 | Existing | Implemented and verified locally; live setup pending |
-| R2 | Email and password registration | 1 | Existing | Implemented and verified locally; live setup pending |
+| R1 | Google sign-in | 1 | Existing | Emulator verified; live provider and popup verified; owner sign-in pending |
+| R2 | Email and password registration | 1 | Existing | Emulator verified; live provider and invalid login verified; owner registration pending |
 | R3 | My cards | 1 | Existing | Implemented and verified locally |
 | R4 | My company and family discounts | 1 | New | Wallet implemented; purchase eligibility pending |
 | R5 | New purchase | 1 | Existing | Not started |
 | R6 | Price calculation using my own discounts | 1 | Existing | Not started |
 | R7 | Results page | 1 | Existing, with new confidence labels | Not started |
 | R8 | Delete my data | 1 | Existing | Current records and login deletion verified locally; purchase cleanup pending |
-| R9 | App foundations and privacy | 1 | Existing | Private wallet and phone layout verified locally; live setup pending |
+| R9 | App foundations and privacy | 1 | Existing | Private wallet and phone layout verified locally; live Spark project and rules verified; owner data test pending |
 
 ### Phase 2 — My circle and three levels
 

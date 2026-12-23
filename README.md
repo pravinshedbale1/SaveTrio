@@ -73,6 +73,20 @@ The browser tests cover phone widths of 360 and 390 pixels, registration, the Go
 
 Copy `.env.example` to `.env.local` if you need to change a setting. `VITE_SHOW_EMAIL_PASSWORD=true` shows email and password forms by default. Set it to `false` and rebuild the site to hide them.
 
-Live Firebase setup requires the owner's approval. The approved project must use the Spark plan, enable Google and email/password authentication, use one account per email address, enable email enumeration protection where available, and authorize the GitHub Pages hostname. Deploy the tested Firestore rules separately before enabling the live app.
+## Live Firebase project
+
+The approved Firebase project is `savetrio-hackathon`. It uses the Spark plan with no billing account attached, one Standard Firestore database in Mumbai (`asia-south1`), Google and email/password authentication, one account per email address and email enumeration protection. The private-wallet Firestore rules have been deployed.
+
+The owner can test the live backend in a separate browser session. Copy `.env.example` to `.env.live.local`, enter the approved web app's Firebase SDK configuration and set `VITE_USE_FIREBASE_EMULATORS=false`. The local configuration is ignored by Git.
+
+```sh
+npm run dev -- --mode live --host 127.0.0.1 --port 5174 --strictPort --bypass-lock
+```
+
+Open http://127.0.0.1:5174/SaveTrio/. The usual emulator app runs on port 5173. Use real account credentials only in the live preview and use the fictional test accounts only in the emulator.
+
+The loopback address is authorized for this live test and the GitHub Pages hostname is authorized for future publishing. Remove the loopback authorization when live local testing is finished. Live rules deployment requires the owner's approval and must always specify the exact project and account.
+
+The CLI provisioned Firebase Authentication with Identity Platform on the Spark plan. Its daily limit is 3,000 active users for Google and email/password sign-in. [Firebase Authentication limits](https://firebase.google.com/docs/auth/limits)
 
 See [requirements](docs/requirements.md) and [design](docs/design.md) for the project's planned phases.
