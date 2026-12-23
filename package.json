@@ -7,14 +7,16 @@
     "doc": "docs"
   },
   "scripts": {
-    "test": "vitest run tests/app.test.tsx",
+    "test": "vitest run tests/app.test.tsx tests/wallet.test.ts",
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b --pretty",
     "lint": "eslint .",
-    "test:rules": "firebase emulators:exec --only firestore --project savetrio-rules-test \"vitest run tests/firestore.rules.test.ts\"",
-    "emulators": "firebase emulators:start --only auth,firestore --project demo-savetrio"
+    "test:rules": "firebase emulators:exec --only auth,firestore --project demo-savetrio \"vitest run tests/firestore.rules.test.ts tests/auth.integration.test.ts tests/seed.integration.test.ts\"",
+    "emulators": "firebase emulators:start --only auth,firestore --project demo-savetrio",
+    "seed:emulator": "node scripts/seed-emulator.mjs",
+    "test:e2e": "firebase emulators:exec --only auth,firestore --project demo-savetrio \"playwright test\""
   },
   "repository": {
     "type": "git",
@@ -35,6 +37,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@firebase/rules-unit-testing": "^6.0.0",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",

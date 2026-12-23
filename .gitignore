@@ -11,3 +11,7 @@ ui-debug.log
 *.key
 service-account*.json
 *-firebase-adminsdk-*.json
+*-debug.log
+emulator-data/
+test-results/
+playwright-report/

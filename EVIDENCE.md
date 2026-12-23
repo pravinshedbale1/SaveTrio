@@ -9,6 +9,7 @@ Record one row and one detailed entry for every completed step. Use the actual m
 | 3. Design the database and flow | Plan | GPT-6.3 Astra, Medium | Plan mode with a stronger model | [Design](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/design.md), [Decisions](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/decisions.md) |
 | 4. Set up Codex for this repo | Plan | GPT-6.2 Sol, Medium | AGENTS.md, custom agents, config.toml | [PR #1](https://github.com/pravinshedbale1/SaveTrio/pull/1) |
 | 5. Project setup and GitHub checks | Build | GPT-6 Luna, High | GitHub Actions, @codex review | [PR #2](https://github.com/pravinshedbale1/SaveTrio/pull/2) |
+| 6. Login and private wallet | Build, Test, Review | GPT-6.2 Sol, Medium | Firebase Emulator Suite, Playwright, security reviewer | [PR #3](https://github.com/pravinshedbale1/SaveTrio/pull/3) |
 
 The model and reasoning level for all four steps were verified from the local Codex session metadata. The hackathon stages are Understand, Plan, Build, Test, Review, Document, Ship and Automate. Add evidence as each stage is performed.
 
@@ -71,3 +72,23 @@ The model and reasoning level for all four steps were verified from the local Co
 - **What went wrong** — Initial build checks found missing React and Node type packages and a rules-test file path issue. Added the type packages and corrected the test path; the checks then passed.
 - **What I changed or rejected** — Added the starter shell, emulator configuration, denied-by-default rules and checks. Kept product features out of this step.
 - **Proof** — [PR #2 — Project setup](https://github.com/pravinshedbale1/SaveTrio/pull/2).
+
+## Step 6 — Login and private wallet
+
+- **Date** — 23 December 2026.
+- **Stage** — Build, Test and Review.
+- **Model and level** — GPT-6.2 Sol, Medium, verified in the local session metadata.
+- **Why this level** — The login and wallet requirements are clear, and the account lifecycle and private data rules need careful implementation and verification.
+- **Codex capability** — Firebase Emulator Suite, React feature tests, Playwright phone browser tests and the report-only security reviewer.
+- **Result** — Implemented R1, R2, R3 and the wallet work for R4, R8 and R9. Email/password and Google popup accounts share UID-based profiles. The four fictional seed accounts work locally. TypeScript, lint, static build, 11 feature tests, 8 emulator tests and 2 browser tests passed. The browser reopened two cards and a discount after the app closed, and checked both sign-in methods and both deletion flows. The seed test confirmed idempotent creation and rejected a conflicting project setting.
+- **What went wrong** — A feature test initially clicked before loading finished. An integration test found a synchronous validation error, and a seed test used the wrong local account-list endpoint. The Google popup test also encountered delayed optional remote UI assets. The first GitHub CI run failed because Firebase CLI now requires Java 25 or newer. The security reviewer found grouped and Unicode long-number bypasses, insufficient recent-auth checks for deletion and stale wallet edits.
+- **What I changed or rejected** — Waited for the form to load, made save methods consistently asynchronous, corrected the emulator endpoint and made the popup test independent of optional remote styling. Updated the CI and README Java version to 25. Expanded sensitive-number validation, required recent authentication, rejected stale edits, and retained a minimal account retirement marker to prevent old sessions recreating deleted profiles. Kept all data private and all real Firebase configuration and deployment pending the owner's approval. R4 purchase eligibility and R8 purchase cleanup will be verified when purchases exist. Phase 1 is still in progress.
+- **Proof** — [PR #3](https://github.com/pravinshedbale1/SaveTrio/pull/3), [Authentication and rule tests](https://github.com/pravinshedbale1/SaveTrio/tree/codex/login-private-wallet/tests), [Phone browser test](https://github.com/pravinshedbale1/SaveTrio/blob/codex/login-private-wallet/tests/browser/wallet.spec.ts).
+
+### PR #3 review follow-up — R2
+
+- **Stage and capability** — Review and Test using GPT-6.2 Sol, Medium, Firebase Auth Emulator, browser and feature regression tests.
+- **Finding** — A PR review identified that the wallet's long-number filter also rejected valid authentication passwords after Firebase's hosted password reset.
+- **Change** — Leave credential validation to Firebase Authentication and retain sensitive-number validation for profile names and wallet records. Added regression checks for registering and logging in with long digit sequences and logging in after resetting a password.
+- **Result** — TypeScript, lint, static build and 13 feature tests passed locally. The updated emulator tests passed in CI. The first browser test filled the previous login form before the reset route finished loading, so the reset request was never submitted. Waiting for the reset and login headings fixed the test. The full phone wallet and password-reset browser flow passed locally. The report-only security review found no new issues.
+- **Proof** — [PR #3](https://github.com/pravinshedbale1/SaveTrio/pull/3).

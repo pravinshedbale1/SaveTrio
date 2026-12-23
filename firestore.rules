@@ -1,6 +1,97 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function recentlySignedIn() {
+      return request.auth.token.auth_time is int
+        && request.auth.token.auth_time > request.time.toMillis() / 1000 - 300;
+    }
+
+    function active(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data.state == 'active';
+    }
+
+    function safeLabel(value) {
+      return value is string && value.size() > 0 && value.size() <= 100
+        && value.matches('.*[^[:space:]].*')
+        && !value.matches('.*\\p{Nd}([[:space:].,()/_-]*\\p{Nd}){9}.*');
+    }
+
+    function fields(data, keys) {
+      return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
+    }
+
+    function validCard(data) {
+      return fields(data, ['bank', 'name', 'type', 'maxLevel', 'paused', 'version'])
+        && safeLabel(data.bank) && safeLabel(data.name)
+        && data.type in ['credit', 'debit']
+        && data.maxLevel is int && data.maxLevel >= 0 && data.maxLevel <= 3
+        && data.paused is bool && data.version is int;
+    }
+
+    function date(value) {
+      return value is string && value.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])');
+    }
+
+    function validDiscount(data) {
+      return fields(data, ['kind', 'brand', 'unit', 'value', 'cap', 'endsAt', 'usesLeft', 'audience', 'store', 'together', 'stillEmployed', 'checkedAt', 'version'])
+        && data.kind in ['company', 'family']
+        && safeLabel(data.brand) && safeLabel(data.store)
+        && data.unit in ['percent', 'rupees']
+        && data.value is int && data.value > 0 && data.value <= 999999999
+        && (data.unit != 'percent' || data.value <= 10000)
+        && data.cap is int && data.cap >= 0 && data.cap <= 999999999
+        && data.usesLeft is int && data.usesLeft >= 0 && data.usesLeft <= 999999
+        && date(data.endsAt) && date(data.checkedAt)
+        && data.audience in ['Only me', 'Family', 'Friends', 'Not sure']
+        && data.together in ['Yes', 'No', 'Not sure']
+        && data.stillEmployed is bool && data.version is int;
+    }
+
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && !exists(/databases/$(database)/documents/retiredAccounts/$(uid))
+        && fields(request.resource.data, ['displayName', 'state', 'createdAt'])
+        && safeLabel(request.resource.data.displayName)
+        && request.resource.data.state == 'active'
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid) && recentlySignedIn() && resource.data.state == 'active'
+        && request.resource.data.state == 'deleting'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state']);
+      allow delete: if isOwner(uid) && recentlySignedIn() && resource.data.state == 'deleting'
+        && getAfter(/databases/$(database)/documents/retiredAccounts/$(uid)).data.retired == true;
+
+      match /cards/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && active(uid) && validCard(request.resource.data)
+          && request.resource.data.version == 1;
+        allow update: if isOwner(uid) && active(uid) && validCard(request.resource.data)
+          && request.resource.data.version == resource.data.version + 1;
+      }
+
+      match /discounts/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create: if isOwner(uid) && active(uid) && validDiscount(request.resource.data)
+          && request.resource.data.version == 1;
+        allow update: if isOwner(uid) && active(uid) && validDiscount(request.resource.data)
+          && request.resource.data.version == resource.data.version + 1;
+      }
+    }
+
+    // Prevent another session from recreating a profile after cleanup.
+    match /retiredAccounts/{uid} {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid) && recentlySignedIn()
+        && fields(request.resource.data, ['retired'])
+        && request.resource.data.retired == true
+        && get(/databases/$(database)/documents/users/$(uid)).data.state == 'deleting'
+        && !existsAfter(/databases/$(database)/documents/users/$(uid));
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
