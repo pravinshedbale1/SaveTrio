@@ -40,23 +40,24 @@ Read this file at the start of every chat. Use [requirements](docs/requirements.
 
 ## Main commands
 
-The repository now contains the phase 1 starter shell. Use these commands during development:
+The repository now contains the phase 1 authentication and private wallet screens. Use these commands during development:
 
 | Command | Purpose |
 | --- | --- |
 | `npm ci` | Install dependencies using the lockfile |
 | `npm run dev` | Run the web app locally |
 | `npm run emulators` | Start local Firebase Auth and Firestore emulators (no real project keys) |
-| `npm run typecheck` | Check TypeScript |
+| `npm run seed:emulator` | Create four fictional local accounts and profiles |
 | `npm run typecheck` | Check TypeScript |
 | `npm run lint` | Check code quality |
 | `npm test` | Run feature and calculation tests |
-| `npm run test:rules` | Run permission tests against the local Firestore Emulator |
+| `npm run test:rules` | Run permission and authentication tests against local emulators |
+| `npm run test:e2e` | Test phone screens and the Google popup against local emulators |
 | `npm run build` | Build the static site for GitHub Pages |
 | `git status --short --branch` | Check the branch and working changes |
 | `gh pr create --base main` | Open the step's PR with requirement numbers and proof |
 
-The first `npm run dev` opens the empty phone shell. Hash routes are handled by React Router. Firebase initialization and all future authentication/database adapters belong in `src/data/`; pages and components must not import Firebase SDKs directly. Tailwind CSS is enabled through the Vite plugin. Firestore rules currently deny all reads and writes. Run `npm run test:rules` to start the Firestore emulator for the locked-rule test. Local emulator configuration uses the fictional `demo-savetrio` project and does not require `.env` values.
+`npm run dev` opens the login or private wallet screen. Hash routes are handled by React Router. Firebase initialization and all future authentication/database adapters belong in `src/data/`; pages and components must not import Firebase SDKs directly. Tailwind CSS is enabled through the Vite plugin. Firestore rules allow owner-only profile, card and discount access and deny other records by default. Run `npm run test:rules` to verify the rules and authentication. Local emulator configuration uses the fictional `demo-savetrio` project and does not require `.env` values.
 
 ## Code Review Rules
 

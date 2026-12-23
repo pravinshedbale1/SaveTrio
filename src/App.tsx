@@ -1,29 +1,61 @@
-import { NavLink, Route, Routes } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, Navigate, Route, Routes } from 'react-router-dom'
+import { accountService } from './data/account'
+import type { Account as UserAccount, AccountService, Profile } from './data/contracts'
+import { errorMessage } from './lib/messages'
+import { Login } from './pages/Login'
+import { Wallet } from './pages/Wallet'
+import { Account } from './pages/Account'
 
-const items = [
-  { label: 'Home', to: '/' },
-  { label: 'My circle', to: '/circle' },
-  { label: 'Requests', to: '/requests' },
-  { label: 'My cards', to: '/cards' },
-]
+function SignedIn({ account, service }: { account: UserAccount; service: AccountService }) {
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
+  useEffect(() => {
+    let current = true
+    service.profile(account).then(value => { if (current) setProfile(value) }, failure => { if (current) setError(errorMessage(failure)) })
+    return () => { current = false }
+  }, [account, service, retry])
+  useEffect(() => {
+    if (account.verified) return
+    const refresh = () => { void service.refresh().catch(() => undefined) }
+    window.addEventListener('focus', refresh)
+    return () => window.removeEventListener('focus', refresh)
+  }, [account.verified, service])
 
-function EmptyPage() {
-  return <p className="mt-8 text-center text-sm text-slate-500">This screen is ready for a future step.</p>
+  if (!profile) return <div className="empty">{error ? <><p role="alert">{error}</p><button className="secondary" onClick={() => { setError(''); setRetry(n => n + 1) }}>Retry</button><button className="text-link" onClick={() => void service.logout()}>Log out</button></> : <p role="status">Loading your profile…</p>}</div>
+  const profilePage = <Account service={service} account={account} profile={profile} onDeletionError={async () => setProfile(await service.profile(account))} />
+  if (profile.state === 'deleting') return profilePage
+  return <Routes>
+    <Route path="/" element={<Wallet service={service} uid={account.uid} name={profile.displayName} />} />
+    <Route path="/cards" element={<Wallet key="cards" service={service} uid={account.uid} name={profile.displayName} />} />
+    <Route path="/discounts" element={<Wallet key="discounts" service={service} uid={account.uid} name={profile.displayName} initialTab="discounts" />} />
+    <Route path="/account" element={profilePage} />
+    <Route path="*" element={<Navigate to="/" replace />} />
+  </Routes>
 }
 
-export default function App() {
-  return <div className="mx-auto flex min-h-screen max-w-lg flex-col bg-white shadow-sm">
-    <header className="border-b border-slate-100 px-5 py-5">
-      <p className="text-xl font-bold tracking-tight text-indigo-700">Savetrio<span className="text-emerald-500">.</span></p>
+export default function App({ service = accountService, showEmail = import.meta.env.VITE_SHOW_EMAIL_PASSWORD !== 'false' }: { service?: AccountService; showEmail?: boolean }) {
+  const [account, setAccount] = useState<UserAccount | null | undefined>()
+  const [error, setError] = useState('')
+  const [retry, setRetry] = useState(0)
+  useEffect(() => service.observe(setAccount, failure => setError(errorMessage(failure))), [service, retry])
+
+  return <div className="app-shell">
+    <header className="header">
+      <Link to={account ? '/' : '/login'} className="wordmark">Savetrio<span>.</span></Link>
+      {account && <Link to="/account" className="profile-link" aria-label="My profile"><span className="avatar small" aria-hidden="true">{account.name.slice(0, 1).toUpperCase()}</span> Profile</Link>}
     </header>
-    <main className="flex-1 px-5 py-6">
-      <Routes>
-        {items.map(({ to, label }) => <Route key={to} path={to} element={<><h1 className="text-2xl font-semibold text-slate-900">{label}</h1><EmptyPage /></>} />)}
-        <Route path="*" element={<><h1 className="text-2xl font-semibold">Savetrio</h1><EmptyPage /></>} />
-      </Routes>
+    <main>
+      {error ? <div className="empty"><p role="alert">{error}</p><button className="secondary" onClick={() => { setError(''); setRetry(n => n + 1) }}>Retry</button></div>
+        : account === undefined ? <p role="status" className="empty">Loading Savetrio…</p>
+        : account ? <SignedIn key={account.uid} service={service} account={account} />
+        : <Routes>
+          <Route path="/login" element={<Login key="login" service={service} mode="login" showEmail={showEmail} />} />
+          <Route path="/register" element={showEmail ? <Login key="register" service={service} mode="register" showEmail /> : <Navigate to="/login" replace />} />
+          <Route path="/reset" element={showEmail ? <Login key="reset" service={service} mode="reset" showEmail /> : <Navigate to="/login" replace />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>}
     </main>
-    <nav aria-label="Main menu" className="sticky bottom-0 grid grid-cols-4 border-t border-slate-200 bg-white px-2 pb-[env(safe-area-inset-bottom)]">
-      {items.map(({ label, to }) => <NavLink key={to} to={to} className={({ isActive }) => `py-3 text-center text-xs font-medium ${isActive ? 'text-indigo-700' : 'text-slate-500'}`}>{label}</NavLink>)}
-    </nav>
   </div>
 }
