@@ -8,6 +8,7 @@ Record one row and one detailed entry for every completed step. Use the actual m
 | 2. Requirement document, phase wise | Plan | GPT-6.2 Sol, Medium | Plan mode | [Requirements](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/requirements.md) |
 | 3. Design the database and flow | Plan | GPT-6.3 Astra, Medium | Plan mode with a stronger model | [Design](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/design.md), [Decisions](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/decisions.md) |
 | 4. Set up Codex for this repo | Plan | GPT-6.2 Sol, Medium | AGENTS.md, custom agents, config.toml | [PR #1](https://github.com/pravinshedbale1/SaveTrio/pull/1) |
+| 5. Project setup and GitHub checks | Build | GPT-6 Luna, High | GitHub Actions, @codex review | [PR #](https://github.com/pravinshedbale1/SaveTrio/pulls) |
 
 The model and reasoning level for all four steps were verified from the local Codex session metadata. The hackathon stages are Understand, Plan, Build, Test, Review, Document, Ship and Automate. Add evidence as each stage is performed.
 
@@ -58,3 +59,15 @@ The model and reasoning level for all four steps were verified from the local Co
 - **What went wrong** — The first TOML check failed because the installed Python did not include the required parser. Codex used a separate parser and successfully reran the check. Codex documentation also confirmed that custom agents inherit the parent session's permissions.
 - **What I changed or rejected** — I kept both reviewers with explicit report-only instructions. A read-only parent session provides sandbox enforcement during reviews. I adopted one branch and one pull request for every step, so this setup is on its own branch for my review.
 - **Proof** — [PR #1 — Codex project setup](https://github.com/pravinshedbale1/SaveTrio/pull/1).
+
+## Step 5 — Project setup and GitHub checks
+
+- **Date** — 23 December 2026.
+- **Stage** — Build.
+- **Model and level** — GPT-6 Luna, High.
+- **Why this level** — Clear and standard setup work, so the cheapest model can do it.
+- **Codex capability** — GitHub Actions, @codex review.
+- **Result** — Set up the empty React, TypeScript and Vite app with Tailwind, hash navigation, Firebase SDK and local emulators, locked Firestore rules, and GitHub Actions checks. `npm run lint`, `npm test` (1 test), `npm run test:rules` (1 emulator test) and `npm run build` all passed.
+- **What went wrong** — Initial build checks found missing React and Node type packages and a rules-test file path issue. Added the type packages and corrected the test path; the checks then passed.
+- **What I changed or rejected** — Added the starter shell, emulator configuration, denied-by-default rules and checks. Kept product features out of this step.
+- **Proof** — [Pull request](https://github.com/pravinshedbale1/SaveTrio/pulls).

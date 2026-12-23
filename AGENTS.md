@@ -40,12 +40,14 @@ Read this file at the start of every chat. Use [requirements](docs/requirements.
 
 ## Main commands
 
-The repository currently contains documentation. Add these app scripts during phase 1 and use the commands once the scripts exist.
+The repository now contains the phase 1 starter shell. Use these commands during development:
 
 | Command | Purpose |
 | --- | --- |
 | `npm ci` | Install dependencies using the lockfile |
 | `npm run dev` | Run the web app locally |
+| `npm run emulators` | Start local Firebase Auth and Firestore emulators (no real project keys) |
+| `npm run typecheck` | Check TypeScript |
 | `npm run typecheck` | Check TypeScript |
 | `npm run lint` | Check code quality |
 | `npm test` | Run feature and calculation tests |
@@ -53,6 +55,8 @@ The repository currently contains documentation. Add these app scripts during ph
 | `npm run build` | Build the static site for GitHub Pages |
 | `git status --short --branch` | Check the branch and working changes |
 | `gh pr create --base main` | Open the step's PR with requirement numbers and proof |
+
+The first `npm run dev` opens the empty phone shell. Hash routes are handled by React Router. Firebase initialization and all future authentication/database adapters belong in `src/data/`; pages and components must not import Firebase SDKs directly. Tailwind CSS is enabled through the Vite plugin. Firestore rules currently deny all reads and writes. Run `npm run test:rules` to start the Firestore emulator for the locked-rule test. Local emulator configuration uses the fictional `demo-savetrio` project and does not require `.env` values.
 
 ## Code Review Rules
 
