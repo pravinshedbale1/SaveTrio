@@ -8,7 +8,7 @@ Record one row and one detailed entry for every completed step. The model and re
 | 2. Requirements | Plan | GPT-6.2 Sol · Medium | Plan mode, file editing and document checks | [Requirements](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/requirements.md) |
 | 3. Technical design | Plan | GPT-6.3 Astra · Medium | Plan mode, technical research, design and checks | [Design](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/design.md), [decisions](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/decisions.md) |
 | 4. Save documentation on GitHub | Document | GPT-6.3 Astra · Medium | Git and GitHub CLI | [Initial commit](https://github.com/pravinshedbale1/SaveTrio/commit/905605828ffef595bb80c96fdce2a83c7b5b3429) |
-| 5. Project instructions and reviewers | Document | GPT-6.2 Sol · Medium | Repository setup, Codex configuration and custom agents | [Setup branch changes](https://github.com/pravinshedbale1/SaveTrio/compare/main...codex/setup-project-guidance) |
+| 5. Project instructions and reviewers | Document | GPT-6.2 Sol · Medium | Repository setup, Codex configuration and custom agents | [PR #1](https://github.com/pravinshedbale1/SaveTrio/pull/1) |
 
 Model and reasoning levels were verified against the local Codex session metadata for these steps. The reasons below explain how the recorded choices fit the tasks. The eight hackathon stages are Understand, Plan, Build, Test, Review, Document, Ship and Automate. Build, app testing, code review, live deployment and weekly automation will receive their own entries when performed.
 
@@ -55,4 +55,4 @@ Model and reasoning levels were verified against the local Codex session metadat
 - **Model and level** — GPT-6.2 Sol, Medium. Fits focused repository setup, configuration validation and a consistent everyday default for later work.
 - **Work** — Added `AGENTS.md`, this evidence log, a project model default, and report-only security and money calculation reviewers. The reviewers inherit the parent session's permissions. The app commands are planned for phase 1.
 - **Checks** — Verified the earlier models and levels from session metadata, parsed all three TOML files, checked the custom agent fields against Codex documentation and verified the five evidence entries and three review rules. The reviewers have yet to be run on app code.
-- **Proof** — [Setup branch changes](https://github.com/pravinshedbale1/SaveTrio/compare/main...codex/setup-project-guidance).
+- **Proof** — [PR #1](https://github.com/pravinshedbale1/SaveTrio/pull/1).
