@@ -10,7 +10,7 @@ import {
 } from 'firebase/firestore'
 import { getFirebase } from './firebase'
 import type { Account, AccountService, Profile } from './contracts'
-import { hasLongNumber, sensitiveWarning, validateLabel, type Card, type Discount, type Saved } from '../lib/wallet'
+import { validateLabel, type Card, type Discount, type Saved } from '../lib/wallet'
 
 let registering: Promise<void> | undefined
 let pendingGoogle: { email: string; credential: AuthCredential } | undefined
@@ -135,7 +135,6 @@ export const accountService: AccountService = {
   async register(name, email, password) {
     pendingGoogle = undefined
     const displayName = validateLabel(name)
-    if ([email, password].some(hasLongNumber)) throw new Error(sensitiveWarning)
     registering = (async () => {
       const { user } = await createUserWithEmailAndPassword(getFirebase().auth, email, password)
       await updateProfile(user, { displayName })

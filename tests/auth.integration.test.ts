@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterAll, describe, expect, it } from 'vitest'
-import { applyActionCode, GoogleAuthProvider, signInWithCredential } from 'firebase/auth'
+import { applyActionCode, confirmPasswordReset, GoogleAuthProvider, signInWithCredential } from 'firebase/auth'
 import { collection, doc, getDocFromServer, getDocsFromServer, terminate } from 'firebase/firestore'
 import { deleteApp } from 'firebase/app'
 import { getFirebase } from '../src/data/firebase'
@@ -9,7 +9,8 @@ import { errorMessage } from '../src/lib/messages'
 import { newCard, newDiscount } from '../src/lib/wallet'
 
 const { auth, db, app } = getFirebase()
-const password = 'FictionalTest123!'
+const password = 'FictionalTest1234567890!'
+const resetPassword = 'FictionalReset9876543210!'
 const email = 'auth-test@example.com'
 const account = () => {
   const user = auth.currentUser!
@@ -63,6 +64,16 @@ describe('auth and private wallet with real emulator SDK calls', () => {
     expect(account().verified).toBe(true)
     await service.reset(email)
     await service.reset('absent@example.com')
+    await service.logout()
+    const resetResponse = await fetch('http://127.0.0.1:9099/emulator/v1/projects/demo-savetrio/oobCodes')
+    const resetCodes = (await resetResponse.json()).oobCodes as typeof codes
+    const reset = resetCodes.find(item => item.email === email && item.requestType === 'PASSWORD_RESET')
+    expect(reset).toBeDefined()
+    await confirmPasswordReset(auth, reset!.oobCode, resetPassword)
+    await expect(service.login(email, password)).rejects.toSatisfy(error => errorMessage(error) === 'Wrong email or password.')
+    await service.login(email, resetPassword)
+    expect(account().uid).toBe(user.uid)
+    expect(JSON.stringify((await getDocFromServer(doc(db, 'users', user.uid))).data())).not.toContain(resetPassword)
 
     // A verified email reused with Google must preserve the Firebase UID and wallet.
     const credential = GoogleAuthProvider.credential(JSON.stringify({ sub: 'fictional-google-linked', email, email_verified: true, name: 'Fictional Test' }))
@@ -70,10 +81,10 @@ describe('auth and private wallet with real emulator SDK calls', () => {
     expect(google.user.uid).toBe(user.uid)
     expect((await getDocsFromServer(collection(db, 'users', user.uid, 'cards'))).size).toBe(2)
     await service.logout()
-    await service.login(email, password)
-    await service.deleteAccount(password)
+    await service.login(email, resetPassword)
+    await service.deleteAccount(resetPassword)
     expect(auth.currentUser).toBeNull()
-    await expect(service.login(email, password)).rejects.toThrow()
+    await expect(service.login(email, resetPassword)).rejects.toThrow()
     // Emulator REST with no credentials is governed by Firestore rules as well.
     const path = `http://127.0.0.1:8080/v1/projects/demo-savetrio/databases/(default)/documents/users/${user.uid}`
     expect(await fetch(path).then(r => r.status)).toBe(403)

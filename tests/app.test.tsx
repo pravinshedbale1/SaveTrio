@@ -43,18 +43,34 @@ describe('account screens and wallet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Wrong email or password.')
   })
-  it('checks both registration passwords', async () => {
+  it('passes authentication credentials with long digit sequences directly to the adapter', async () => {
+    const adapter = service()
+    mount(adapter, '/login')
+    const email = 'mira1234567890@example.com'
+    const password = 'FictionalReset1234567890!'
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: email } })
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: password } })
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    await waitFor(() => expect(adapter.login).toHaveBeenCalledWith(email, password))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+  it('checks both registration passwords and rejects unsafe profile names', async () => {
     const adapter = service()
     mount(adapter, '/register')
-    for (const [label, value] of [['Name', 'Mira'], ['Email', 'mira@example.com'], ['Password', 'fictional123'], ['Password again', 'different123']]) {
+    for (const [label, value] of [['Name', 'Mira'], ['Email', 'mira@example.com'], ['Password', 'fictional1234567890'], ['Password again', 'different123']]) {
       fireEvent.change(screen.getByLabelText(label, { exact: true }), { target: { value } })
     }
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Passwords do not match.')
     expect(adapter.register).not.toHaveBeenCalled()
-    fireEvent.change(screen.getByLabelText('Password again'), { target: { value: 'fictional123' } })
+    fireEvent.change(screen.getByLabelText('Password again'), { target: { value: 'fictional1234567890' } })
+    fireEvent.change(screen.getByLabelText('Name', { exact: true }), { target: { value: '1234 5678 9012 3456' } })
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
-    await waitFor(() => expect(adapter.register).toHaveBeenCalledWith('Mira', 'mira@example.com', 'fictional123'))
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Please remove long numbers'))
+    expect(adapter.register).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('Name', { exact: true }), { target: { value: 'Mira' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
+    await waitFor(() => expect(adapter.register).toHaveBeenCalledWith('Mira', 'mira@example.com', 'fictional1234567890'))
   })
   it('shows card defaults and privacy warning and rejects a long number before saving', async () => {
     const adapter = service(example)

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Field, Message } from '../components/Fields'
 import type { AccountService } from '../data/contracts'
 import { errorMessage } from '../lib/messages'
-import { hasLongNumber, sensitiveWarning, validateLabel } from '../lib/wallet'
+import { validateLabel } from '../lib/wallet'
 
 export function Login({ service, mode, showEmail }: {
   service: AccountService; mode: 'login' | 'register' | 'reset'; showEmail: boolean
@@ -28,7 +28,6 @@ export function Login({ service, mode, showEmail }: {
   function submit(event: FormEvent) {
     event.preventDefault()
     void run(async () => {
-      if ([name, email, password, repeat].some(hasLongNumber)) throw new Error(sensitiveWarning)
       if (reset) {
         await service.reset(email.trim())
         setMessage('If an account exists for this email, look for a password reset email.')

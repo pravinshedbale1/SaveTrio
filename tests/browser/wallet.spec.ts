@@ -2,12 +2,13 @@ import { expect, test, type Page } from '@playwright/test'
 
 const email = 'browser-test@example.com'
 const password = 'FictionalBrowser123!'
+const resetPassword = 'FictionalReset9876543210!'
 
 async function fitsPhone(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 }
 
-test('phone wallet persists, edits, pauses, resumes and deletes data', async ({ page, context }) => {
+test('phone wallet persists, edits, pauses, resumes and deletes data', async ({ page, context, request }) => {
   await page.goto('./')
   await expect(page.getByRole('heading', { name: 'Welcome to Savetrio' })).toBeVisible()
   await fitsPhone(page)
@@ -76,12 +77,26 @@ test('phone wallet persists, edits, pauses, resumes and deletes data', async ({ 
   await reopened.getByLabel('Password').fill('wrong-password')
   await reopened.getByRole('button', { name: 'Log in' }).click()
   await expect(reopened.getByRole('alert')).toHaveText('Wrong email or password.')
-  await reopened.getByLabel('Password').fill(password)
+  await reopened.getByRole('link', { name: 'Forgot password?' }).click()
+  await reopened.getByLabel('Email').fill(email)
+  await reopened.getByRole('button', { name: 'Send reset link' }).click()
+  await expect(reopened.getByRole('alert')).toHaveText(/look for a password reset email/)
+  const response = await request.get('http://127.0.0.1:9099/emulator/v1/projects/demo-savetrio/oobCodes')
+  const { oobCodes } = await response.json() as { oobCodes: { email: string; requestType: string; oobCode: string }[] }
+  const reset = oobCodes.find(item => item.email === email && item.requestType === 'PASSWORD_RESET')
+  expect(reset).toBeDefined()
+  const result = await request.post('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:resetPassword?key=demo-api-key', {
+    data: { oobCode: reset!.oobCode, newPassword: resetPassword },
+  })
+  expect(result.ok()).toBe(true)
+  await reopened.getByRole('link', { name: 'Back to log in' }).click()
+  await reopened.getByLabel('Email').fill(email)
+  await reopened.getByLabel('Password').fill(resetPassword)
   await reopened.getByRole('button', { name: 'Log in' }).click()
   await expect(reopened.getByRole('heading', { name: 'Example Bank · Basic' })).toBeVisible()
   await reopened.getByRole('link', { name: 'My profile' }).click()
   await reopened.getByRole('button', { name: 'Delete all my data' }).click()
-  await reopened.getByLabel('Confirm your password').fill(password)
+  await reopened.getByLabel('Confirm your password').fill(resetPassword)
   await reopened.getByRole('button', { name: 'Yes, delete all my data' }).click()
   await expect(reopened.getByRole('heading', { name: 'Welcome to Savetrio' })).toBeVisible()
 })
