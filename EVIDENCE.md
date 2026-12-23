@@ -1,58 +1,60 @@
 # Savetrio hackathon evidence
 
-Record one row and one detailed entry for every completed step. The model and reasoning level are the ones actually used. Link verifiable work such as a commit, PR, test result or deployed demo. Add the reason the chosen model and level fit the step. Keep the evidence free of credentials and real customer data.
+Record one row and one detailed entry for every completed step. Use the actual model, reasoning level, result and proof. Record what went wrong and what I changed or rejected. Keep the evidence free of credentials and real customer data.
 
 | Step | Stage | Model and level | Codex capability | Proof link |
 | --- | --- | --- | --- | --- |
-| 1. Idea and research | Understand | GPT-6.2 Sol · High | Web research and file editing | [Idea](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/idea.md), [research](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/research.md) |
-| 2. Requirements | Plan | GPT-6.2 Sol · Medium | Plan mode, file editing and document checks | [Requirements](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/requirements.md) |
-| 3. Technical design | Plan | GPT-6.3 Astra · Medium | Plan mode, technical research, design and checks | [Design](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/design.md), [decisions](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/decisions.md) |
-| 4. Save documentation on GitHub | Document | GPT-6.3 Astra · Medium | Git and GitHub CLI | [Initial commit](https://github.com/pravinshedbale1/SaveTrio/commit/905605828ffef595bb80c96fdce2a83c7b5b3429) |
-| 5. Project instructions and reviewers | Document | GPT-6.2 Sol · Medium | Repository setup, Codex configuration and custom agents | [PR #1](https://github.com/pravinshedbale1/SaveTrio/pull/1) |
+| 1. Idea and research | Understand | GPT-6.2 Sol, High | Web search to check the research | [Idea](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/idea.md), [Research](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/research.md) |
+| 2. Requirement document, phase wise | Plan | GPT-6.2 Sol, Medium | Plan mode | [Requirements](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/requirements.md) |
+| 3. Design the database and flow | Plan | GPT-6.3 Astra, Medium | Plan mode with a stronger model | [Design](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/design.md), [Decisions](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/decisions.md) |
+| 4. Set up Codex for this repo | Plan | GPT-6.2 Sol, Medium | AGENTS.md, custom agents, config.toml | [PR #1](https://github.com/pravinshedbale1/SaveTrio/pull/1) |
 
-Model and reasoning levels were verified against the local Codex session metadata for these steps. The reasons below explain how the recorded choices fit the tasks. The eight hackathon stages are Understand, Plan, Build, Test, Review, Document, Ship and Automate. Build, app testing, code review, live deployment and weekly automation will receive their own entries when performed.
+The model and reasoning level for all four steps were verified from the local Codex session metadata. The hackathon stages are Understand, Plan, Build, Test, Review, Document, Ship and Automate. Add evidence as each stage is performed.
 
 ## Step 1 — Idea and research
 
 - **Date** — 23 December 2026.
-- **Requirements** — Project idea and initial scope, later linked to R1–R32.
-- **Model and level** — GPT-6.2 Sol, High. Higher reasoning fits comparing several competitors, preserving the full idea and checking originality claims against sources.
-- **Work** — Created `docs/idea.md` and `docs/research.md`. Checked competitor websites and app listings, found historical Credwise research, and confirmed the bank rules source. The unidentified Play Store app remained unverified.
-- **Checks** — Verified document formatting and recorded research dates and links.
-- **Proof** — [Committed idea and research](https://github.com/pravinshedbale1/SaveTrio/commit/905605828ffef595bb80c96fdce2a83c7b5b3429).
+- **Stage** — Understand.
+- **Model and level** — GPT-6.2 Sol, High.
+- **Why this level** — It has to understand the full idea, the research and the rules together.
+- **Codex capability** — Web search to check the research.
+- **Result** — Codex saved my idea and verified my competitor research. It checked the supplied websites and app listings, found the historical Credwise app and corrected claims about CardMatch, Xare and Save8. The unidentified Play Store app remains unverified.
+- **What went wrong** — My first idea was too big for one month.
+- **What I changed or rejected** — I removed EMI, full chat and work email checks from version 1. In my earlier chat, Codex said to keep friend-of-friend and company discounts for later. I kept both because they make my app different. I also decided to use ready records, so the app does not search friend by friend.
+- **Proof** — [Idea document](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/idea.md), [Research document](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/research.md).
 
-## Step 2 — Requirements
+## Step 2 — Requirement document, phase wise
 
 - **Date** — 23 December 2026.
-- **Requirements** — R1–R32.
-- **Model and level** — GPT-6.2 Sol, Medium. Fits structured planning, clear writing and checking each feature against the original idea.
-- **Work** — Created `docs/requirements.md` with 14 sections, 32 numbered requirements, five phases, testable completion criteria, risks and a coverage table.
-- **Checks** — Verified requirement numbers, required fields, phase assignments, status rows and table formatting.
+- **Stage** — Plan.
+- **Model and level** — GPT-6.2 Sol, Medium.
+- **Why this level** — The idea is clear. Now it only has to write it properly.
+- **Codex capability** — Plan mode.
+- **Result** — Created the requirements document with 14 sections, 32 numbered requirements across five phases and testable completion criteria. Codex checked the requirement numbers, status tables and coverage against the project idea.
+- **What went wrong** — My initial idea left some rules open, including whether uncertain offers could be combined and how long a request should stay open.
+- **What I changed or rejected** — I made the rules clearer. Both offers must explicitly allow combining. A purchase can use at most one helper, and company or family discounts from other users work only at level 1. I added a 24-hour request limit and the right to delete account data.
 - **Proof** — [Requirements document](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/requirements.md).
 
-## Step 3 — Technical design
+## Step 3 — Design the database and flow
 
 - **Date** — 23 December 2026.
-- **Requirements** — R1–R32, especially R9 and R12–R25.
-- **Model and level** — GPT-6.3 Astra, Medium. Fits complex architecture, Firestore permission checks, anonymous routing and quota calculations.
-- **Work** — Created `docs/design.md` and `docs/decisions.md` with data records, access rules, a three-level routing diagram, state transitions, phone screens, resource estimates and 20 major decisions. Recorded limitations of offline forwarding, private refusal and rule lookup limits.
-- **Checks** — Verified decision consistency, section links, Markdown tables and read/write arithmetic. Firebase Emulator tests remain part of the implementation and test stages.
-- **Proof** — [Technical design](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/design.md), [decision record](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/decisions.md).
+- **Stage** — Plan.
+- **Model and level** — GPT-6.3 Astra, Medium.
+- **Why this level** — This is the hardest part. There is no server, so the design itself must be fast and must protect private data.
+- **Codex capability** — Plan mode with a stronger model.
+- **Result** — Created the design and decision documents, including Firestore collections, privacy rules, a three-level routing diagram, request and order states, phone screens and read/write estimates. Recorded 20 design decisions and checked their consistency, links and quota arithmetic.
+- **What went wrong** — A straightforward level 3 acceptance needed 12 rule document lookups, above Firestore's per-operation limit of 10. The full card update example could also exceed the free daily read allowance. An offline intermediary delays updates to ready records.
+- **What I changed or rejected** — I kept ready records with visible update times and live permission checks on Ask and Yes. Codex proposed splitting the longest route check across an atomic batch. This design still needs emulator testing. Any route that fails the checks stays available only in the fictional demo until it can be made safe.
+- **Proof** — [Design document](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/design.md), [Decision document](https://github.com/pravinshedbale1/SaveTrio/blob/905605828ffef595bb80c96fdce2a83c7b5b3429/docs/decisions.md), [Initial documentation commit](https://github.com/pravinshedbale1/SaveTrio/commit/905605828ffef595bb80c96fdce2a83c7b5b3429).
 
-## Step 4 — Save documentation on GitHub
-
-- **Date** — 23 December 2026.
-- **Requirements** — R28–R30 documentation and public repository preparation.
-- **Model and level** — GPT-6.3 Astra, Medium. The existing session handled the initial commit and push.
-- **Work** — Committed and pushed all five documents to the public GitHub repository as explicitly requested. This initial commit preceded the branch-and-PR rule.
-- **Checks** — Confirmed the staged files, clean Git working directory, public visibility and remote commit link.
-- **Proof** — [Commit 9056058](https://github.com/pravinshedbale1/SaveTrio/commit/905605828ffef595bb80c96fdce2a83c7b5b3429).
-
-## Step 5 — Project instructions and reviewers
+## Step 4 — Set up Codex for this repo
 
 - **Date** — 23 December 2026.
-- **Requirements** — R9, R27, R29 (project workflow and review preparation).
-- **Model and level** — GPT-6.2 Sol, Medium. Fits focused repository setup, configuration validation and a consistent everyday default for later work.
-- **Work** — Added `AGENTS.md`, this evidence log, a project model default, and report-only security and money calculation reviewers. The reviewers inherit the parent session's permissions. The app commands are planned for phase 1.
-- **Checks** — Verified the earlier models and levels from session metadata, parsed all three TOML files, checked the custom agent fields against Codex documentation and verified the five evidence entries and three review rules. The reviewers have yet to be run on app code.
-- **Proof** — [PR #1](https://github.com/pravinshedbale1/SaveTrio/pull/1).
+- **Stage** — Plan.
+- **Model and level** — GPT-6.2 Sol, Medium.
+- **Why this level** — Normal setup work with clear instructions.
+- **Codex capability** — AGENTS.md, custom agents, config.toml.
+- **Result** — Created project rules, a hackathon evidence log, GPT-6.2 Sol with medium reasoning as the project default, and two report-only custom agents for security and money calculations. Codex opened all 10 repository files, parsed all three TOML files, and checked the agent instructions, local Markdown links, table formatting and four evidence entries.
+- **What went wrong** — The first TOML check failed because the installed Python did not include the required parser. Codex used a separate parser and successfully reran the check. Codex documentation also confirmed that custom agents inherit the parent session's permissions.
+- **What I changed or rejected** — I kept both reviewers with explicit report-only instructions. A read-only parent session provides sandbox enforcement during reviews. I adopted one branch and one pull request for every step, so this setup is on its own branch for my review.
+- **Proof** — [PR #1 — Codex project setup](https://github.com/pravinshedbale1/SaveTrio/pull/1).

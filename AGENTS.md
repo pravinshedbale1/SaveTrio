@@ -9,7 +9,7 @@ Read this file at the start of every chat. Use [requirements](docs/requirements.
 - Follow the phases in `docs/requirements.md`. Finish and verify the current phase before starting the next. Use AI offer reading only after phases 1–4 are complete.
 - Make routine decisions yourself and record them in `docs/decisions.md`. Stop for approval only if an action costs money, deletes data or needs a secret.
 - Require tests for every new feature. For every Firestore security rule, test both an allowed action and a denied action using fictional accounts.
-- Record each completed step in `EVIDENCE.md` with its actual stage, model, reasoning level, Codex capability, reason and proof link. Preserve earlier entries.
+- Record each completed step in `EVIDENCE.md` with its actual stage, model, reasoning level, reason for the level, Codex capability, result, what went wrong, what changed or was rejected, and a proof link. Preserve earlier entries.
 
 ## Technology and safety
 
