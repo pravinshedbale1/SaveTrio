@@ -90,5 +90,5 @@ The model and reasoning level for all four steps were verified from the local Co
 - **Stage and capability** — Review and Test using GPT-6.2 Sol, Medium, Firebase Auth Emulator, browser and feature regression tests.
 - **Finding** — A PR review identified that the wallet's long-number filter also rejected valid authentication passwords after Firebase's hosted password reset.
 - **Change** — Leave credential validation to Firebase Authentication and retain sensitive-number validation for profile names and wallet records. Added regression checks for registering and logging in with long digit sequences and logging in after resetting a password.
-- **Result** — TypeScript, lint, static build and 12 feature tests passed locally. The report-only security review found no new issues. The updated emulator and browser tests are included in the PR's CI.
+- **Result** — TypeScript, lint, static build and 13 feature tests passed locally. The updated emulator tests passed in CI. The first browser test filled the previous login form before the reset route finished loading, so the reset request was never submitted. Waiting for the reset and login headings fixed the test. The full phone wallet and password-reset browser flow passed locally. The report-only security review found no new issues.
 - **Proof** — [PR #3](https://github.com/pravinshedbale1/SaveTrio/pull/3).

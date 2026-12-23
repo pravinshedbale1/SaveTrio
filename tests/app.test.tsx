@@ -54,6 +54,15 @@ describe('account screens and wallet', () => {
     await waitFor(() => expect(adapter.login).toHaveBeenCalledWith(email, password))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+  it('sends password-reset requests through the authentication adapter', async () => {
+    const adapter = service()
+    mount(adapter, '/reset')
+    const email = 'mira1234567890@example.com'
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: email } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send reset link' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('If an account exists for this email')
+    expect(adapter.reset).toHaveBeenCalledWith(email)
+  })
   it('checks both registration passwords and rejects unsafe profile names', async () => {
     const adapter = service()
     mount(adapter, '/register')

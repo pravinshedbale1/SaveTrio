@@ -1,6 +1,7 @@
+import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
-const email = 'browser-test@example.com'
+const email = 'browser-test-' + randomUUID() + '@example.com'
 const password = 'FictionalBrowser123!'
 const resetPassword = 'FictionalReset9876543210!'
 
@@ -78,6 +79,7 @@ test('phone wallet persists, edits, pauses, resumes and deletes data', async ({ 
   await reopened.getByRole('button', { name: 'Log in' }).click()
   await expect(reopened.getByRole('alert')).toHaveText('Wrong email or password.')
   await reopened.getByRole('link', { name: 'Forgot password?' }).click()
+  await expect(reopened.getByRole('heading', { name: 'Reset password' })).toBeVisible()
   await reopened.getByLabel('Email').fill(email)
   await reopened.getByRole('button', { name: 'Send reset link' }).click()
   await expect(reopened.getByRole('alert')).toHaveText(/look for a password reset email/)
@@ -90,6 +92,7 @@ test('phone wallet persists, edits, pauses, resumes and deletes data', async ({ 
   })
   expect(result.ok()).toBe(true)
   await reopened.getByRole('link', { name: 'Back to log in' }).click()
+  await expect(reopened.getByRole('heading', { name: 'Welcome to Savetrio' })).toBeVisible()
   await reopened.getByLabel('Email').fill(email)
   await reopened.getByLabel('Password').fill(resetPassword)
   await reopened.getByRole('button', { name: 'Log in' }).click()
