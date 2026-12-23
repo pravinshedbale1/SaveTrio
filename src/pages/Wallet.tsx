@@ -106,39 +106,45 @@ export function Wallet({ service, uid, name, initialTab = 'cards' }: {
   }
   const editing = Boolean(editingCard || editingDiscount)
   const records = tab === 'cards' ? cards : discounts
-  return <>
-    <div className="wallet-heading"><p className="eyebrow">Your private wallet</p><h1>Hi, {name}</h1><p>Manage the cards and discounts you can use.</p></div>
-    <div className="summary"><div><span>My cards</span><strong>{cards?.length ?? '–'}</strong></div><div><span>My discounts</span><strong>{discounts?.length ?? '–'}</strong></div></div>
-    <div className="tabs" aria-label="Wallet sections">
-      <button disabled={editing || busy} aria-pressed={tab === 'cards'} onClick={() => setTab('cards')}>My cards</button>
-      <button disabled={editing || busy} aria-pressed={tab === 'discounts'} onClick={() => setTab('discounts')}>My discounts</button>
-    </div>
-    <div className="section-heading"><h2>{tab === 'cards' ? 'My cards' : 'My discounts'}</h2>
-      {!editing && <button disabled={busy || !records} className="primary compact" onClick={() => tab === 'cards' ? setEditingCard({ id: newRecordId(), value: newCard(), create: true }) : setEditingDiscount({ id: newRecordId(), value: newDiscount(), create: true })}>+ Add {tab === 'cards' ? 'card' : 'discount'}</button>}
-    </div>
-    <Message>{error}</Message>
-    {error && <button className="text-link" onClick={() => { setError(''); setRetry(n => n + 1) }}>Retry loading</button>}
-    {editingCard && <CardForm initial={editingCard.value} cancel={() => setEditingCard(null)} save={async card => { await service.saveCard(uid, editingCard.id, card, editingCard.create); setEditingCard(null) }} />}
-    {editingDiscount && <DiscountForm initial={editingDiscount.value} cancel={() => setEditingDiscount(null)} save={async discount => { await service.saveDiscount(uid, editingDiscount.id, discount, editingDiscount.create); setEditingDiscount(null) }} />}
-    {!records && !error && <p role="status" className="empty">Loading your {tab}…</p>}
-    {records?.length === 0 && !editing && <div className="empty"><strong>No {tab} yet</strong><p>Add your first {tab === 'cards' ? 'card' : 'discount'} to get started.</p></div>}
-    {tab === 'cards' && cards?.map(({ id, ...card }) => <article key={id} className="record">
-      <div className="record-title"><div className="card-icon" aria-hidden="true">▤</div><div><h3>{card.bank} · {card.name}</h3><p>{card.type === 'credit' ? 'Credit' : 'Debit'} card</p></div></div>
-      <div className="record-meta"><span>{visibility[card.maxLevel]}</span><span>{card.paused ? 'Paused' : 'Active'}</span></div>
-      <div className="record-actions">
-        <button disabled={editing || busy} onClick={() => setEditingCard({ id, value: card, create: false })}>Edit</button>
-        <button disabled={editing || busy} onClick={() => void action(() => service.saveCard(uid, id, { ...card, paused: !card.paused }))}>{card.paused ? 'Resume' : 'Pause'}</button>
-        <button className="danger-text" disabled={editing || busy} onClick={() => void action(() => service.remove(uid, 'cards', id))}>Delete</button>
+  return <div className="wallet-layout">
+    <aside className="wallet-sidebar">
+      <div className="wallet-heading"><p className="eyebrow">Your private wallet</p><h1>Hi, {name}</h1><p>Manage the cards and discounts you can use.</p></div>
+      <div className="summary"><div><span>My cards</span><strong>{cards?.length ?? '–'}</strong></div><div><span>My discounts</span><strong>{discounts?.length ?? '–'}</strong></div></div>
+      <div className="tabs" aria-label="Wallet sections">
+        <button disabled={editing || busy} aria-pressed={tab === 'cards'} onClick={() => setTab('cards')}>My cards</button>
+        <button disabled={editing || busy} aria-pressed={tab === 'discounts'} onClick={() => setTab('discounts')}>My discounts</button>
       </div>
-    </article>)}
-    {tab === 'discounts' && discounts?.map(({ id, ...discount }) => <article key={id} className="record">
-      <div className="record-title"><div className="card-icon" aria-hidden="true">%</div><div><h3>{discount.brand}</h3><p>{discount.kind === 'company' ? 'Company' : 'Family'} discount · {discount.store}</p></div></div>
-      <p className="discount-value">{discount.unit === 'rupees' ? '₹' : ''}{discount.value / 100}{discount.unit === 'percent' ? '%' : ''} off</p>
-      <p className="hint">Limit: {discount.cap ? '₹' + discount.cap / 100 : 'No limit'} · {discount.usesLeft} uses left · Until {discount.endsAt}</p>
-      <div className="record-meta"><span>{discount.audience}</span><span>{discountStatus(discount)}</span></div>
-      <p className="hint">With a card offer: {discount.together}{discount.kind === 'company' && ' · Last checked: ' + discount.checkedAt}</p>
-      <div className="record-actions"><button disabled={editing || busy} onClick={() => setEditingDiscount({ id, value: discount, create: false })}>Edit</button><button disabled={editing || busy} className="danger-text" onClick={() => void action(() => service.remove(uid, 'discounts', id))}>Delete</button></div>
-    </article>)}
-    <p className="hint safety-note">Never enter a card number, CVV, expiry date or OTP. Your full wallet is private.</p>
-  </>
+    </aside>
+    <section className="wallet-content">
+      <div className="section-heading"><h2>{tab === 'cards' ? 'My cards' : 'My discounts'}</h2>
+        {!editing && <button disabled={busy || !records} className="primary compact" onClick={() => tab === 'cards' ? setEditingCard({ id: newRecordId(), value: newCard(), create: true }) : setEditingDiscount({ id: newRecordId(), value: newDiscount(), create: true })}>+ Add {tab === 'cards' ? 'card' : 'discount'}</button>}
+      </div>
+      <Message>{error}</Message>
+      {error && <button className="text-link" onClick={() => { setError(''); setRetry(n => n + 1) }}>Retry loading</button>}
+      {editingCard && <CardForm initial={editingCard.value} cancel={() => setEditingCard(null)} save={async card => { await service.saveCard(uid, editingCard.id, card, editingCard.create); setEditingCard(null) }} />}
+      {editingDiscount && <DiscountForm initial={editingDiscount.value} cancel={() => setEditingDiscount(null)} save={async discount => { await service.saveDiscount(uid, editingDiscount.id, discount, editingDiscount.create); setEditingDiscount(null) }} />}
+      {!records && !error && <p role="status" className="empty">Loading your {tab}…</p>}
+      {records?.length === 0 && !editing && <div className="empty"><strong>No {tab} yet</strong><p>Add your first {tab === 'cards' ? 'card' : 'discount'} to get started.</p></div>}
+      <div className="record-grid">
+        {tab === 'cards' && cards?.map(({ id, ...card }) => <article key={id} className="record">
+          <div className="record-title"><div className="card-icon" aria-hidden="true">▤</div><div><h3>{card.bank} · {card.name}</h3><p>{card.type === 'credit' ? 'Credit' : 'Debit'} card</p></div></div>
+          <div className="record-meta"><span>{visibility[card.maxLevel]}</span><span>{card.paused ? 'Paused' : 'Active'}</span></div>
+          <div className="record-actions">
+            <button disabled={editing || busy} onClick={() => setEditingCard({ id, value: card, create: false })}>Edit</button>
+            <button disabled={editing || busy} onClick={() => void action(() => service.saveCard(uid, id, { ...card, paused: !card.paused }))}>{card.paused ? 'Resume' : 'Pause'}</button>
+            <button className="danger-text" disabled={editing || busy} onClick={() => void action(() => service.remove(uid, 'cards', id))}>Delete</button>
+          </div>
+        </article>)}
+        {tab === 'discounts' && discounts?.map(({ id, ...discount }) => <article key={id} className="record">
+          <div className="record-title"><div className="card-icon" aria-hidden="true">%</div><div><h3>{discount.brand}</h3><p>{discount.kind === 'company' ? 'Company' : 'Family'} discount · {discount.store}</p></div></div>
+          <p className="discount-value">{discount.unit === 'rupees' ? '₹' : ''}{discount.value / 100}{discount.unit === 'percent' ? '%' : ''} off</p>
+          <p className="hint">Limit: {discount.cap ? '₹' + discount.cap / 100 : 'No limit'} · {discount.usesLeft} uses left · Until {discount.endsAt}</p>
+          <div className="record-meta"><span>{discount.audience}</span><span>{discountStatus(discount)}</span></div>
+          <p className="hint">With a card offer: {discount.together}{discount.kind === 'company' && ' · Last checked: ' + discount.checkedAt}</p>
+          <div className="record-actions"><button disabled={editing || busy} onClick={() => setEditingDiscount({ id, value: discount, create: false })}>Edit</button><button disabled={editing || busy} className="danger-text" onClick={() => void action(() => service.remove(uid, 'discounts', id))}>Delete</button></div>
+        </article>)}
+      </div>
+      <p className="hint safety-note">Never enter a card number, CVV, expiry date or OTP. Your full wallet is private.</p>
+    </section>
+  </div>
 }

@@ -5,14 +5,14 @@ const email = 'browser-test-' + randomUUID() + '@example.com'
 const password = 'FictionalBrowser123!'
 const resetPassword = 'FictionalReset9876543210!'
 
-async function fitsPhone(page: Page) {
+async function fitsViewport(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 }
 
 test('phone wallet persists, edits, pauses, resumes and deletes data', async ({ page, context, request }) => {
   await page.goto('./')
   await expect(page.getByRole('heading', { name: 'Welcome to Savetrio' })).toBeVisible()
-  await fitsPhone(page)
+  await fitsViewport(page)
   await page.getByRole('link', { name: 'Create account' }).click()
   await page.getByLabel('Name', { exact: true }).fill('Browser Example')
   await page.getByLabel('Email', { exact: true }).fill(email)
@@ -29,7 +29,7 @@ test('phone wallet persists, edits, pauses, resumes and deletes data', async ({ 
     await page.getByLabel('Card name').fill(name)
     await page.getByLabel('Card type').selectOption(type)
     await expect(page.getByLabel('Who can see it')).toHaveValue('0')
-    await fitsPhone(page)
+    await fitsViewport(page)
     await page.getByRole('button', { name: 'Save card' }).click()
     await expect(page.getByRole('heading', { name: 'Example Bank · ' + name })).toBeVisible()
   }
@@ -41,7 +41,7 @@ test('phone wallet persists, edits, pauses, resumes and deletes data', async ({ 
   await page.getByLabel('Last valid date').fill('2029-12-31')
   await page.getByLabel('Where it works (store or website)').fill('Example Store')
   await expect(page.getByLabel('Who can use it')).toHaveValue('Not sure')
-  await fitsPhone(page)
+  await fitsViewport(page)
   await page.getByRole('button', { name: 'Save discount' }).click()
   await expect(page.getByRole('heading', { name: 'Example Brand' })).toBeVisible()
   await page.close()
@@ -50,7 +50,7 @@ test('phone wallet persists, edits, pauses, resumes and deletes data', async ({ 
   await reopened.goto('./')
   await expect(reopened.getByRole('heading', { name: 'Example Bank · Rewards' })).toBeVisible()
   await expect(reopened.getByRole('heading', { name: 'Example Bank · Basic' })).toBeVisible()
-  await fitsPhone(reopened)
+  await fitsViewport(reopened)
   const rewards = reopened.locator('article').filter({ hasText: 'Example Bank · Rewards' })
   await rewards.getByRole('button', { name: 'Pause' }).click()
   await expect(rewards.getByText('Paused', { exact: true })).toBeVisible()
@@ -133,5 +133,88 @@ test('Google popup creates and reopens the same private profile', async ({ page,
   const reauth = await confirmation
   await reauth.waitForLoadState('domcontentloaded')
   await reauth.getByText('browser-google@example.com', { exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Welcome to Savetrio' })).toBeVisible()
+})
+
+test('login, wallet, editor and profile adapt to phone, tablet and desktop widths', async ({ page }) => {
+  const accountEmail = 'responsive-' + randomUUID() + '@example.com'
+  const widths = [320, 360, 390, 768, 1024, 1440, 1920]
+
+  async function resize(width: number) {
+    await page.setViewportSize({ width, height: 900 })
+    await fitsViewport(page)
+    expect(await page.locator('.app-shell').evaluate(el => el.clientWidth === document.documentElement.clientWidth)).toBe(true)
+  }
+
+  await page.goto('./')
+  await expect(page.getByRole('heading', { name: 'Welcome to Savetrio' })).toBeVisible()
+  for (const width of widths) {
+    await resize(width)
+    const intro = await page.locator('.auth-intro').boundingBox()
+    const controls = await page.locator('.auth-controls').boundingBox()
+    if (width >= 900) {
+      expect(controls!.x).toBeGreaterThan(intro!.x + intro!.width - 1)
+      expect(intro!.width + controls!.width).toBeGreaterThan(760)
+    } else {
+      expect(controls!.y).toBeGreaterThan(intro!.y)
+    }
+  }
+
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.getByRole('link', { name: 'Create account' }).click()
+  await expect(page.getByRole('heading', { name: 'Create account' })).toBeVisible()
+  await page.getByLabel('Name', { exact: true }).fill('Responsive Example')
+  await page.getByLabel('Email').fill(accountEmail)
+  await page.getByLabel('Password', { exact: true }).fill(password)
+  await page.getByLabel('Password again').fill(password)
+  await fitsViewport(page)
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByRole('heading', { name: 'Hi, Responsive Example' })).toBeVisible()
+
+  for (const name of ['Rewards', 'Basic']) {
+    await page.getByRole('button', { name: '+ Add card' }).click()
+    await page.getByLabel('Bank name').fill('Example Bank')
+    await page.getByLabel('Card name').fill(name)
+    const bank = await page.getByLabel('Bank name').boundingBox()
+    const cardName = await page.getByLabel('Card name').boundingBox()
+    expect(cardName!.x).toBeGreaterThan(bank!.x)
+    await page.getByRole('button', { name: 'Save card' }).click()
+    await expect(page.getByRole('heading', { name: 'Example Bank · ' + name })).toBeVisible()
+  }
+
+  for (const width of widths) {
+    await resize(width)
+    const sidebar = await page.locator('.wallet-sidebar').boundingBox()
+    const wallet = await page.locator('.wallet-content').boundingBox()
+    const first = await page.locator('.record-grid article').nth(0).boundingBox()
+    const second = await page.locator('.record-grid article').nth(1).boundingBox()
+    if (width >= 900) {
+      expect(wallet!.x).toBeGreaterThan(sidebar!.x + sidebar!.width)
+      expect(second!.x).toBeGreaterThan(first!.x)
+    } else {
+      expect(wallet!.y).toBeGreaterThan(sidebar!.y)
+      if (width < 600) expect(second!.y).toBeGreaterThan(first!.y)
+    }
+  }
+
+  await page.getByRole('button', { name: 'My discounts', exact: true }).click()
+  await page.getByRole('button', { name: '+ Add discount' }).click()
+  for (const width of [320, 768, 1440, 1920]) {
+    await resize(width)
+    await expect(page.getByRole('button', { name: 'Save discount' })).toBeVisible()
+  }
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await page.getByRole('link', { name: 'My profile' }).click()
+  await expect(page.getByRole('heading', { name: 'My profile' })).toBeVisible()
+  await page.getByRole('button', { name: 'Delete all my data' }).click()
+  for (const width of widths) {
+    await resize(width)
+    const details = await page.locator('.profile-details').boundingBox()
+    const deletion = await page.locator('.profile-grid > .entry-form').boundingBox()
+    if (width >= 900) expect(deletion!.x).toBeGreaterThan(details!.x)
+    else expect(deletion!.y).toBeGreaterThan(details!.y)
+  }
+  await page.getByLabel('Confirm your password').fill(password)
+  await page.getByRole('button', { name: 'Yes, delete all my data' }).click()
   await expect(page.getByRole('heading', { name: 'Welcome to Savetrio' })).toBeVisible()
 })
