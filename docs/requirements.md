@@ -9,7 +9,7 @@
 | Author | Pravin Shedbale |
 | Date | 23 December 2026 |
 | Document version | 1.0 |
-| Live link | Coming soon |
+| Live link | [Savetrio on GitHub Pages](https://pravinshedbale1.github.io/SaveTrio/) |
 | Hackathon | Build with Codex by GeeksforGeeks and OpenAI |
 | Time and team | One month, one developer |
 
@@ -537,7 +537,7 @@ Every requirement has one number. “Existing” means a common feature or appro
 | R27 | Tests and review | 4 | Existing | Not started |
 | R28 | README and screenshots | 4 | Existing | Not started |
 | R29 | Codex hackathon stage evidence | 4 | Existing | Not started |
-| R30 | Live site on GitHub Pages | 4 | Existing | Not started |
+| R30 | Live site on GitHub Pages | 4 | Existing | Early Phase 1 Pages release configured; full demo and successful owner sign-in pending |
 | R31 | Automated weekly check | 4 | Existing | Not started |
 
 ### Phase 5 — Bonus

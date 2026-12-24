@@ -1,5 +1,7 @@
 # Savetrio
 
+[Open Savetrio on GitHub Pages](https://pravinshedbale1.github.io/SaveTrio/)
+
 Savetrio helps people keep track of their cards and company or family discounts. The first phase will also compare eligible savings across stores.
 
 ## Run locally
@@ -85,8 +87,16 @@ npm run dev -- --mode live --host 127.0.0.1 --port 5174 --strictPort --bypass-lo
 
 Open http://127.0.0.1:5174/SaveTrio/. The usual emulator app runs on port 5173. Use real account credentials only in the live preview and use the fictional test accounts only in the emulator.
 
-The loopback address is authorized for this live test and the GitHub Pages hostname is authorized for future publishing. Remove the loopback authorization when live local testing is finished. Live rules deployment requires the owner's approval and must always specify the exact project and account.
+The loopback address is authorized for this live test and the GitHub Pages hostname is authorized for the public site. Remove the loopback authorization when live local testing is finished. Live rules deployment requires the owner's approval and must always specify the exact project and account.
 
 The CLI provisioned Firebase Authentication with Identity Platform on the Spark plan. Its daily limit is 3,000 active users for Google and email/password sign-in. [Firebase Authentication limits](https://firebase.google.com/docs/auth/limits)
+
+## GitHub Pages
+
+The current login and private wallet are the first live release. The GitHub Actions workflow checks the app on pull requests and publishes the static Vite build only from `main` after CI passes. It verifies that the public site returns the HTML from the build.
+
+The Firebase web SDK configuration is stored in GitHub Actions settings. The production build uses the real project, while local development and automated account tests continue to use the emulator. No server credentials are needed. The `VITE_SHOW_EMAIL_PASSWORD` repository variable controls the email and password form on the next deployment.
+
+The fictional demo and purchase comparison will be added in their planned phases.
 
 See [requirements](docs/requirements.md) and [design](docs/design.md) for the project's planned phases.

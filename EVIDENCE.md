@@ -11,6 +11,7 @@ Record one row and one detailed entry for every completed step. Use the actual m
 | 5. Project setup and GitHub checks | Build | GPT-6 Luna, High | GitHub Actions, @codex review | [PR #2](https://github.com/pravinshedbale1/SaveTrio/pull/2) |
 | 6. Login and private wallet | Build, Test, Review | GPT-6.2 Sol, Medium | Firebase Emulator Suite, Playwright, security reviewer | [PR #3](https://github.com/pravinshedbale1/SaveTrio/pull/3) |
 | 7. Live Firebase setup | Ship | GPT-6.2 Sol, Medium | Firebase CLI, authenticated API verification, browser smoke test | [Firebase project](https://console.firebase.google.com/project/savetrio-hackathon/overview) |
+| 8. GitHub Pages deployment | Ship, Automate | GPT-6.2 Sol, Medium | GitHub Actions, GitHub CLI, production browser test | [Live site](https://pravinshedbale1.github.io/SaveTrio/), [CI and deployments](https://github.com/pravinshedbale1/SaveTrio/actions/workflows/ci.yml) |
 
 The model and reasoning level for all four steps were verified from the local Codex session metadata. The hackathon stages are Understand, Plan, Build, Test, Review, Document, Ship and Automate. Add evidence as each stage is performed.
 
@@ -113,3 +114,15 @@ The model and reasoning level for all four steps were verified from the local Co
 - **Change** — Removed the shell width restriction and provided a responsive sign-in layout, wallet sidebar, multi-column record grid, two-column editors and profile layout. Small screens keep stacked controls.
 - **Result** — TypeScript, lint, 13 feature tests and build passed. A new emulator browser test verified login, wallet, card and discount editors and profile at 320, 360, 390, 768, 1024, 1440 and 1920 pixels without horizontal scrolling. Visually checked the desktop and mobile layouts. The live preview loaded the new layout. No Firebase configuration or permissions were changed.
 - **Proof** — [PR #4](https://github.com/pravinshedbale1/SaveTrio/pull/4).
+
+## Step 8 — GitHub Pages deployment
+
+- **Date** — 23 December 2026.
+- **Stage** — Ship and Automate.
+- **Model and level** — GPT-6.2 Sol, Medium.
+- **Why this level** — Static deployment is a standard task, with careful attention to build configuration and production verification.
+- **Codex capability** — GitHub Actions, GitHub CLI and production browser test.
+- **Result** — Enabled GitHub Pages with GitHub Actions for the public repository and configured the approved Firebase web settings in Actions. The deployment job runs only on main after all checks pass. It publishes the static Vite build and checks that the public HTML matches the build. The production build passed locally, including hashed routes, refreshes, correct asset paths and signed-out access protection. Lint, TypeScript and 13 feature tests passed. The public URL and CI deployment run provide release proof.
+- **What went wrong** — The site had no Pages publishing source, so the real Firebase backend was available only through the local preview. The first attempt to merge the prerequisite PR used an abbreviated commit ID, which GitHub rejected. The security reviewer identified a future risk of older commits deploying after newer commits if CI finished out of order.
+- **What I changed or rejected** — Merged the tested live Firebase and responsive layout PR using its full commit ID, enabled the Pages workflow, cancelled superseded CI runs on the same branch and kept the Firebase settings out of source control. The owner requested the Phase 1 website early. The fictional demo and purchase comparison stay in their planned phases, and test accounts remain in the emulator.
+- **Proof** — [Live site](https://pravinshedbale1.github.io/SaveTrio/), [GitHub Actions](https://github.com/pravinshedbale1/SaveTrio/actions/workflows/ci.yml), [GitHub Pages deployments](https://github.com/pravinshedbale1/SaveTrio/deployments), [PR #5](https://github.com/pravinshedbale1/SaveTrio/pull/5).
