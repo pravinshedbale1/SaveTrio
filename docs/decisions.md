@@ -53,3 +53,9 @@ An invitation is a transferable link. The first signed-in recipient to answer co
 Both ready records and the pair change in one transaction. Removal clears both records and advances the generation. The pair keeps independent block flags. Each person stores their mark privately in users/{uid}/marks/{peer}, with the current generation, and their reach choice in users/{uid}/settings/circle. Missing settings mean off and trigger the first-connection question. Google photos use trusted image hosts. Other accounts use initials.
 
 Direct friends may read users/{uid}/shared only while connected. Each confirmed label contains just the bank, card name and type. Every card change withdraws the label atomically. A new confirmation is required to share again. Cleanup deletes at most 20 cards per batch because the rules check one label per deletion. Indirect routes and request writes stay closed pending their separate checks.
+
+### Shared card catalog (R3, R9)
+
+Active members can browse cardCatalog and copy a bank, card name and type into a new wallet entry. Visibility starts at Nobody. Only a signed-in active member with a project-provisioned catalogAdmins/{uid} record can create a label. Clients cannot grant roles, list administrators, edit published entries or delete them. The catalog role gives no access to another wallet. Account IDs and wallet settings stay out of catalog labels.
+
+The owner requested a live test circle of 50 fictional accounts plus one separate catalog admin. The members form a ring with two neighbours each and reach enabled. The regular seed commands remain emulator-only.
