@@ -129,7 +129,7 @@ The model and reasoning level for all four steps were verified from the local Co
 
 ## Phase 1 · Purchase comparison (R4–R7)
 
-- Stage — Build and test. Model GPT-6, reasoning level unavailable. Boundary cases warranted a focused money review because a one-paisa error can change the order.
+- Stage — Build and test. Model GPT-6 family, exact version and reasoning level unavailable. Boundary cases warranted a focused money review because a one-paisa error can change the order.
 - Codex capability — Test-first implementation, money_checker review, Playwright and local Firebase emulators.
 - Result — All 24 unit and screen tests, 8 emulator tests and 4 browser tests passed. Type checking, lint and build passed. The production bundle size warning remains.
 - What went wrong — The browser test tried to fill cashback before selecting the instant offer. A prohibited pair could also interrupt comparison, and history navigation could show an old result.
