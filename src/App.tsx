@@ -5,6 +5,7 @@ import type { Account as UserAccount, AccountService, Profile } from './data/con
 import { errorMessage } from './lib/messages'
 import { Login } from './pages/Login'
 import { Wallet } from './pages/Wallet'
+import { Purchase } from "./pages/Purchase"
 import { Account } from './pages/Account'
 
 function SignedIn({ account, service }: { account: UserAccount; service: AccountService }) {
@@ -30,6 +31,8 @@ function SignedIn({ account, service }: { account: UserAccount; service: Account
     <Route path="/" element={<Wallet service={service} uid={account.uid} name={profile.displayName} />} />
     <Route path="/cards" element={<Wallet key="cards" service={service} uid={account.uid} name={profile.displayName} />} />
     <Route path="/discounts" element={<Wallet key="discounts" service={service} uid={account.uid} name={profile.displayName} initialTab="discounts" />} />
+    <Route path="/purchase" element={<Purchase service={service} uid={account.uid} />} />
+    <Route path="/results" element={<Purchase service={service} uid={account.uid} />} />
     <Route path="/account" element={profilePage} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>

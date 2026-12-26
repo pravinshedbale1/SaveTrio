@@ -218,3 +218,47 @@ test('login, wallet, editor and profile adapt to phone, tablet and desktop width
   await page.getByRole('button', { name: 'Yes, delete all my data' }).click()
   await expect(page.getByRole('heading', { name: 'Welcome to Savetrio' })).toBeVisible()
 })
+
+test('compare and edit an instant offer with cashback', async ({ page }) => {
+  await page.goto('./')
+  await page.getByRole('link', { name: 'Create account' }).click()
+  await page.getByLabel('Name', { exact: true }).fill('Example Buyer')
+  await page.getByLabel('Email', { exact: true }).fill(randomUUID() + '@example.com')
+  await page.getByLabel('Password', { exact: true }).fill(password)
+  await page.getByLabel('Password again').fill(password)
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await page.getByText('+ Add card').click()
+  await page.getByLabel('Bank name').fill('River')
+  await page.getByLabel('Card name').fill('Blue')
+  await page.getByText('Save card', { exact:true }).click()
+  await expect(page.getByRole('heading',{name:'River · Blue'})).toBeVisible()
+  await page.getByText('New purchase').click()
+  await page.getByText('Add offer').click()
+  await page.getByText('Find options').click()
+  await expect(page.getByRole('alert')).toContainText('Need more details')
+  await fitsViewport(page)
+  await page.getByLabel('When you save').selectOption('Instant')
+  for (const [label,value] of Object.entries({
+    'Product name':'Phone', Brand:'Oak', 'Exact model':'Black 256 GB', 'Store name':'Shop',
+    'Price (₹)':'80000','Delivery (₹)':'0','Bank name':'River','Discount value':'10',
+    'Maximum discount (₹)':'4000','Minimum purchase (₹)':'0','Last date':'2099-01-01',
+    'Additional cashback (₹)':'2000'
+  })) await page.getByLabel(label,{exact:true}).fill(value)
+  await page.getByLabel('Card type').selectOption('credit')
+
+  await page.getByText('Find options').click()
+  await expect(page.getByText('₹76,000').first()).toBeVisible()
+  await expect(page.getByText('₹74,000').first()).toBeVisible()
+  await fitsViewport(page)
+  await page.setViewportSize({width:390,height:820})
+  await fitsViewport(page)
+  await page.getByText('Edit purchase').click()
+  await page.getByLabel('Price (₹)').fill('90000')
+  await page.goForward()
+  await expect(page.getByText('₹74,000')).toHaveCount(0)
+  await page.getByLabel('Price (₹)').fill('80000')
+  await page.getByLabel('EMI only').check()
+  await page.getByText('Find options').click()
+  await expect(page.getByText('₹74,000')).toHaveCount(0)
+  await expect(page.getByText('EMI offers are not supported now')).toBeVisible()
+})
