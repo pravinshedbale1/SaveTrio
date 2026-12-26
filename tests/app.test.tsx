@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import App from '../src/App'
@@ -111,4 +111,24 @@ describe('account screens and wallet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByText(/are you sure/i)).not.toBeInTheDocument()
   })
+})
+
+it('keeps the purchase draft when discounts recover after cards have loaded', async () => {
+  const adapter = service(example)
+  let recover = () => {}
+  adapter.watchDiscounts = (_, change, fail) => {
+    fail(new Error('Timeout'))
+    recover = () => change([])
+    return () => {}
+  }
+  mount(adapter, '/purchase')
+  const product = await screen.findByLabelText('Product name')
+  fireEvent.change(product, { target: { value: 'Phone' } })
+  const submit = screen.getByRole('button', { name: 'Find options' })
+  expect(submit).toBeDisabled()
+  expect(screen.getByRole('alert')).toBeVisible()
+  act(() => recover())
+  expect(submit).toBeEnabled()
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(product).toHaveValue('Phone')
 })

@@ -166,26 +166,23 @@ export function Purchase({ service, uid }: { service: AccountService; uid: strin
   const [brand, setBrand] = useState('')
   const [model, setModel] = useState('')
   const [stores, writeStores] = useState([newStore()])
-  const [cards, setCards] = useState<Card[]>()
-  const [discounts, setDiscounts] = useState<Discount[]>()
+  const [cards, setCards] = useState<Card[] | null>()
+  const [discounts, setDiscounts] = useState<Discount[] | null>()
   const [error, setError] = useState('')
   const [result, setResult] = useState<Comparison>()
   const navigate = useNavigate()
   const location = useLocation()
   useEffect(() => {
-    const fail = () => {
-      setResult(undefined)
-      setError('Could not load your wallet. Check your connection and retry.')
-      setCards(undefined)
-      setDiscounts(undefined)
-    }
     const stopCards = service.watchCards(
       uid,
       (data) => {
         setCards(data)
         setResult(undefined)
       },
-      fail,
+      () => {
+        setCards(null)
+        setResult(undefined)
+      },
     )
     const stopDiscounts = service.watchDiscounts(
       uid,
@@ -193,7 +190,10 @@ export function Purchase({ service, uid }: { service: AccountService; uid: strin
         setDiscounts(data)
         setResult(undefined)
       },
-      fail,
+      () => {
+        setDiscounts(null)
+        setResult(undefined)
+      },
     )
     return () => {
       stopCards()
@@ -303,6 +303,9 @@ export function Purchase({ service, uid }: { service: AccountService; uid: strin
       <button type="button" className="secondary" onClick={() => setStores([...stores, newStore()])}>
         Add store
       </button>
+      {(cards === null || discounts === null) && (
+        <p role="alert" className="warning">Could not load your wallet. Check your connection and try again.</p>
+      )}
       {error && (
         <p role="alert" className="warning">
           {error}
