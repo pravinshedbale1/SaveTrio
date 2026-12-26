@@ -1,6 +1,8 @@
 export function errorMessage(error: unknown) {
   const code = error && typeof error === 'object' && 'code' in error ? error.code : ''
   switch (code) {
+    case 'app/settings-changed': return 'Another administrator changed these settings. Reload the settings and review the changes.'
+    case 'app/registration-paused': return 'New registrations are paused. Existing users can still sign in.'
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
     case 'auth/user-not-found':

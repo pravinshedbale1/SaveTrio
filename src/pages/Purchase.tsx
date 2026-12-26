@@ -4,6 +4,9 @@ import type { AccountService } from '../data/contracts'
 import { compare, newOffer, type Store, type Offer } from '../lib/prices'
 import { today, validateLabel, sensitiveWarning, type Card, type Discount } from '../lib/wallet'
 
+import { CardName } from '../components/CardName'
+import { useCardNames } from '../components/useCardNames'
+
 function newStore(): Store {
   return { name: '', price: '', delivery: '', offers: [] }
 }
@@ -38,11 +41,13 @@ function field(
 }
 
 function OfferForm({
+  names,
   offer,
   change,
   remove,
   index,
 }: {
+  names: string[]
   offer: Offer
   change: (value: Offer) => void
   remove: () => void
@@ -78,7 +83,7 @@ function OfferForm({
             'debit',
             'both',
           ])}
-          {input('variant', 'Card name (leave blank for any card)')}
+          <CardName names={names} value={offer.variant} change={variant => change({ ...offer, variant })} allowAny />
           {input('timing', 'When you save', ['', 'Instant', 'Cashback later'])}
           <div className="two-fields">
             {input('unit', 'Discount unit', ['percent', 'rupees'])}
@@ -162,6 +167,7 @@ function Result({ item }: { item: Comparison['options'][number] }) {
 }
 
 export function Purchase({ service, uid }: { service: AccountService; uid: string }) {
+  const names = useCardNames(service)
   const [product, setProduct] = useState('')
   const [brand, setBrand] = useState('')
   const [model, setModel] = useState('')
@@ -246,6 +252,11 @@ export function Purchase({ service, uid }: { service: AccountService; uid: strin
         try {
           validateLabel(product)
           validateLabel(model)
+          for (const store of stores) {
+            if (store.offers.some(o => !o.emi && o.variant && !names.includes(o.variant))) {
+              throw Error('Choose an approved card name for the offer.')
+            }
+          }
           setResult(compare(brand, stores, cards, discounts, today()))
           setError('')
           navigate('/results')
@@ -284,6 +295,7 @@ export function Purchase({ service, uid }: { service: AccountService; uid: strin
           </div>
           {store.offers.map((offer, j) => (
             <OfferForm
+              names={names}
               key={j}
               index={j}
               offer={offer}

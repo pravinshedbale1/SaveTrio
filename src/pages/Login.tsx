@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Field, Message } from '../components/Fields'
 import type { AccountService } from '../data/contracts'
@@ -14,6 +14,8 @@ export function Login({ service, mode, showEmail }: {
   const [repeat, setRepeat] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [open, setOpen] = useState<boolean>()
+  useEffect(() => service.watchRegistration(setOpen), [service])
   const register = mode === 'register'
   const reset = mode === 'reset'
 
@@ -51,7 +53,9 @@ export function Login({ service, mode, showEmail }: {
       {mode === 'login' && <button className="secondary google" disabled={busy} onClick={() => void run(service.google)}>
         <span className="google-mark" aria-hidden="true">G</span> Continue with Google
       </button>}
-      {showEmail && <>
+      {open === false && !reset && <p className="warning">New registrations are paused. Existing users can still sign in.</p>}
+      {register && open === undefined && <p role="status">Checking registration…</p>}
+      {showEmail && (!register || open) && <>
         {mode === 'login' && <div className="divider"><span>or</span></div>}
         <form onSubmit={submit} className="form-stack">
           {register && <Field label="Name"><input required autoComplete="name" value={name} onChange={e => setName(e.target.value)} /></Field>}
@@ -62,7 +66,7 @@ export function Login({ service, mode, showEmail }: {
           <button className="primary" disabled={busy}>{busy ? 'Please wait…' : register ? 'Create account' : reset ? 'Send reset link' : 'Log in'}</button>
         </form>
         {!reset && <p className="hint hackathon">This is a hackathon project. Use a new password, not your real one.</p>}
-        {mode === 'login' && <p className="auth-footer">New here? <Link className="text-link" to="/register">Create account</Link></p>}
+        {mode === 'login' && open && <p className="auth-footer">New here? <Link className="text-link" to="/register">Create account</Link></p>}
       </>}
       {mode !== 'login' && <p className="auth-footer"><Link className="text-link" to="/login">Back to log in</Link></p>}
       <Message>{message}</Message>

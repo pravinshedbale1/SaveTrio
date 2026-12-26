@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { discountStatus, newCard, newDiscount, toPaise, validateLabel } from '../src/lib/wallet'
+import { approvedNames, discountStatus, newCard, newDiscount, toPaise, validateLabel } from '../src/lib/wallet'
 import { errorMessage } from '../src/lib/messages'
 
 describe('wallet validation', () => {
@@ -36,4 +36,11 @@ describe('wallet validation', () => {
     expect(errorMessage({ code: 'auth/weak-password' })).toContain('stronger password')
     expect(errorMessage({ code: 'auth/network-request-failed' })).toContain('No internet')
   })
+})
+
+it('rejects malformed administrator lists before converting them to editable text', () => {
+  expect(approvedNames(['Gold', 'Blue'])).toEqual(['Gold', 'Blue'])
+  for (const value of [[null, { name: 'Gold' }], ['Gold\nBlue'], ['Gold', 'gold'], ['  '], 'Gold']) {
+    expect(() => approvedNames(value)).toThrow(/card names/i)
+  }
 })

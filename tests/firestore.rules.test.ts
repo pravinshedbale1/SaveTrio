@@ -18,7 +18,18 @@ beforeAll(async () => {
     firestore: { rules: await readFile('firestore.rules', 'utf8') },
   })
 })
-afterAll(async () => env?.cleanup())
+afterAll(async () => {
+  if (!env) return
+  try {
+    await env.withSecurityRulesDisabled(async admin => {
+      const db = admin.firestore()
+      await deleteDoc(doc(db, 'configuration/cardNames'))
+      await deleteDoc(doc(db, 'configuration/registration'))
+    })
+  } finally {
+    await env.cleanup()
+  }
+})
 
 describe('private wallet rules', () => {
   it('permits only the owner to create and read a valid profile', async () => {
@@ -61,6 +72,41 @@ describe('private wallet rules', () => {
       await assertSucceeds(deleteDoc(ownRef))
     })
   }
+
+  it('allows only approved card names and reserves catalog writes for the administrator', async () => {
+    const db = env.authenticatedContext(owner).firestore()
+    const catalog = 'configuration/cardNames'
+    const ref = doc(db, 'users', owner, 'cards', 'choice')
+    await assertFails(setDoc(ref, { ...card, name: 'Custom' }))
+    await assertSucceeds(setDoc(ref, { ...card, maxLevel: 2 }))
+    await assertFails(updateDoc(ref, { name: 'Custom', version: 2 }))
+    await assertFails(setDoc(doc(db, catalog), { names: ['Custom'] }))
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), catalog)))
+    await env.withSecurityRulesDisabled(async admin => {
+      await setDoc(doc(admin.firestore(), catalog), { names: ['Summit'] })
+    })
+    try {
+      await assertSucceeds(getDoc(doc(db, catalog)))
+      await assertFails(updateDoc(doc(db, catalog), { names: ['Custom'] }))
+      await assertFails(deleteDoc(doc(db, catalog)))
+      const other = env.authenticatedContext(stranger).firestore()
+      await assertFails(getDoc(doc(other, catalog)))
+      await assertFails(getDocs(collection(db, 'configuration')))
+      await assertFails(updateDoc(doc(other, ref.path), { paused: true, version: 2 }))
+      await assertFails(updateDoc(ref, { name: 'Custom', paused: true, version: 2 }))
+      await assertFails(updateDoc(ref, { maxLevel: 3, version: 2 }))
+      await assertSucceeds(updateDoc(ref, { maxLevel: 0, version: 2 }))
+      await assertSucceeds(updateDoc(ref, { paused: true, version: 3 }))
+      await assertFails(updateDoc(ref, { paused: false, version: 4 }))
+      await assertSucceeds(updateDoc(ref, { name: 'Summit', version: 4 }))
+      await assertSucceeds(deleteDoc(ref))
+      await assertFails(setDoc(ref, card))
+      await assertSucceeds(setDoc(ref, { ...card, name: 'Summit' }))
+      await assertSucceeds(deleteDoc(ref))
+    } finally {
+      await env.withSecurityRulesDisabled(async admin => deleteDoc(doc(admin.firestore(), catalog)))
+    }
+  })
 
   it('rejects unsafe values, unexpected fields, future collections and invalid types', async () => {
     const db = env.authenticatedContext(owner).firestore()
@@ -111,4 +157,48 @@ describe('private wallet rules', () => {
     await assertFails(deleteDoc(marker))
     await assertFails(setDoc(profileRef, profile()))
   })
+})
+
+it('limits settings to verified admins and enforces the registration pause', async () => {
+  const uid = 'fictional-admin'
+  const db = env.authenticatedContext(uid, { email_verified: true }).firestore()
+  const ordinary = env.authenticatedContext(owner, { email_verified: true }).firestore()
+  const unverified = env.authenticatedContext(uid).firestore()
+  const other = env.authenticatedContext('new-fictional').firestore()
+  const role = 'admins/' + uid
+  const policy = 'configuration/registration'
+  const names = 'configuration/cardNames'
+  await assertSucceeds(setDoc(doc(db, 'users', uid), profile()))
+  await assertFails(setDoc(doc(ordinary, 'admins', owner), { enabled: true }))
+  await assertFails(getDoc(doc(ordinary, role)))
+  await assertFails(setDoc(doc(ordinary, policy), { open: false }))
+  await env.withSecurityRulesDisabled(async admin => {
+    await setDoc(doc(admin.firestore(), role), { enabled: true })
+  })
+  await assertSucceeds(getDoc(doc(db, role)))
+  await assertFails(deleteDoc(doc(db, role)))
+  await assertFails(getDoc(doc(db, 'users', owner)))
+  await assertFails(getDocs(collection(db, 'users', owner, 'cards')))
+  await assertFails(setDoc(doc(unverified, policy), { open: false }))
+  await assertFails(setDoc(doc(db, policy), { open: 'yes' }))
+  await assertFails(setDoc(doc(db, names), { names: ['Gold', 'Gold'] }))
+  await assertSucceeds(setDoc(doc(db, names), { names: ['Gold'] }))
+  await assertFails(updateDoc(doc(ordinary, names), { names: ['Custom'] }))
+  await assertFails(updateDoc(doc(unverified, names), { names: ['Custom'] }))
+  await assertSucceeds(setDoc(doc(db, policy), { open: false }))
+  await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore(), policy)))
+  await assertFails(setDoc(doc(other, 'users', 'new-fictional'), profile()))
+  await assertSucceeds(getDoc(doc(ordinary, 'users', owner)))
+  await assertSucceeds(updateDoc(doc(db, policy), { open: true }))
+  await assertSucceeds(setDoc(doc(other, 'users', 'new-fictional'), profile()))
+  await env.withSecurityRulesDisabled(async admin => {
+    await updateDoc(doc(admin.firestore(), 'users', uid), { state: 'deleting' })
+  })
+  await assertFails(updateDoc(doc(db, names), { names: ['Custom'] }))
+  await env.withSecurityRulesDisabled(async admin => {
+    await updateDoc(doc(admin.firestore(), 'users', uid), { state: 'active' })
+    await deleteDoc(doc(admin.firestore(), role))
+  })
+  await assertFails(updateDoc(doc(db, names), { names: ['Custom'] }))
+  await assertFails(updateDoc(doc(db, policy), { open: false }))
 })

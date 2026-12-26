@@ -24,6 +24,50 @@ service cloud.firestore {
       return data.keys().hasAll(keys) && data.keys().hasOnly(keys);
     }
 
+    function admin() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && active(request.auth.uid)
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.enabled == true;
+    }
+
+    match /admins/{uid} {
+      allow get: if isOwner(uid) && active(uid);
+    }
+
+    match /configuration/registration {
+      allow get: if true;
+      allow create, update: if admin() && fields(request.resource.data, ['open'])
+        && request.resource.data.open is bool;
+    }
+
+    function registrationOpen() {
+      let policy = /databases/$(database)/documents/configuration/registration;
+      return !exists(policy) || get(policy).data.open == true;
+    }
+
+    match /configuration/cardNames {
+      allow create, update: if admin() && fields(request.resource.data, ['names'])
+        && request.resource.data.names is list && request.resource.data.names.size() <= 500
+        && request.resource.data.names.toSet().size() == request.resource.data.names.size()
+        && !('' in request.resource.data.names);
+      allow get: if request.auth != null && active(request.auth.uid);
+    }
+
+    function approvedName(name) {
+      let catalog = /databases/$(database)/documents/configuration/cardNames;
+      return exists(catalog)
+        ? get(catalog).data.names is list && name in get(catalog).data.names
+        : name in ['Basic', 'Blue', 'Classic', 'Gold', 'Millennia', 'Platinum', 'Rewards'];
+    }
+
+    function reducesAccess() {
+      let next = request.resource.data;
+      return next.diff(resource.data).affectedKeys().hasOnly(['paused', 'maxLevel', 'version'])
+        && next.maxLevel <= resource.data.maxLevel
+        && (!resource.data.paused || next.paused)
+        && (next.maxLevel < resource.data.maxLevel || next.paused != resource.data.paused);
+    }
+
     function validCard(data) {
       return fields(data, ['bank', 'name', 'type', 'maxLevel', 'paused', 'version'])
         && safeLabel(data.bank) && safeLabel(data.name)
@@ -53,7 +97,7 @@ service cloud.firestore {
 
     match /users/{uid} {
       allow get: if isOwner(uid);
-      allow create: if isOwner(uid)
+      allow create: if isOwner(uid) && registrationOpen()
         && !exists(/databases/$(database)/documents/retiredAccounts/$(uid))
         && fields(request.resource.data, ['displayName', 'state', 'createdAt'])
         && safeLabel(request.resource.data.displayName)
@@ -68,8 +112,9 @@ service cloud.firestore {
       match /cards/{id} {
         allow read, delete: if isOwner(uid);
         allow create: if isOwner(uid) && active(uid) && validCard(request.resource.data)
-          && request.resource.data.version == 1;
+          && approvedName(request.resource.data.name) && request.resource.data.version == 1;
         allow update: if isOwner(uid) && active(uid) && validCard(request.resource.data)
+          && (reducesAccess() || approvedName(request.resource.data.name))
           && request.resource.data.version == resource.data.version + 1;
       }
 
