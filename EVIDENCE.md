@@ -14,6 +14,7 @@ Record one row and one detailed entry for every completed step. Use the actual m
 | 8. GitHub Pages deployment | Ship, Automate | GPT-6.2 Sol, Medium | GitHub Actions, GitHub CLI, production browser test | [Live site](https://pravinshedbale1.github.io/SaveTrio/), [CI and deployments](https://github.com/pravinshedbale1/SaveTrio/actions/workflows/ci.yml) |
 | 7. Price calculation and result | Build | GPT-6.2 Sol, High | Tests first and the model test in worktrees | [PR #6](https://github.com/pravinshedbale1/SaveTrio/pull/6) |
 | 8. Make four skills | Build | GPT-6.2 Sol, Medium | Skills with `$skill-creator` | [PR #8](https://github.com/pravinshedbale1/SaveTrio/pull/8) |
+| 9. My circle | Build, Test, Review | GPT-6.2 Sol, Medium | Parallel agents, Firebase emulators, Playwright and Codex review | [PR #9](https://github.com/pravinshedbale1/SaveTrio/pull/9) |
 
 The model and reasoning level for all four steps were verified from the local Codex session metadata. The hackathon stages are Understand, Plan, Build, Test, Review, Document, Ship and Automate. Add evidence as each stage is performed.
 
@@ -165,3 +166,14 @@ The model and reasoning level for all four steps were verified from the local Co
 - What went wrong — The validator needed PyYAML. The evidence skill paused because the session model and level were unknown.
 - What I changed or rejected — I installed PyYAML in a temporary folder and ran validation again. I used the confirmed model and level instead of guessing from the project settings.
 - Proof — [PR #8](https://github.com/pravinshedbale1/SaveTrio/pull/8)
+
+## Step 9 — My circle
+
+- Stage — Build, Test, Review
+- Model and level — GPT-6.2 Sol, Medium
+- Why this level — The design is ready. This is a normal feature with clear rules.
+- Codex capability — Parallel agents, Firebase Emulator Suite, Playwright, security reviewer and Codex review on GitHub.
+- Result — Two people connected through a single-use link, marked each other privately and removed the connection on phone screens. Direct card sharing, blocking and the reach switch worked. The emulator command `npm run seed:circle` connects four fictional users in a line. All 27 feature tests, 14 emulator tests and 5 browser tests passed. Type checking, lint and build passed. Vite warned about the bundle size.
+- What went wrong — An unused link could restore a removed connection. Account deletion could fail on retry after the profile was gone. A former connection could still read the inviter’s details from accepted invitations.
+- What I changed or rejected — I required a link issued after removal, checked the retirement marker before retrying account deletion and replaced answered invitations with only their final state. Only inviters can list their links. Indirect discovery and help requests remain disabled.
+- Proof — [PR #9](https://github.com/pravinshedbale1/SaveTrio/pull/9)

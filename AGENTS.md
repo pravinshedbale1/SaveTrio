@@ -4,6 +4,8 @@ Read this file at the start of every chat. Use [requirements](docs/requirements.
 
 ## Working rules
 
+- Keep changes local and uncommitted by default. Commit, push, open or update a pull request or merge request, or merge only when the user explicitly asks for that action. Approval for one action does not authorize the others.
+
 - Use simple, correct English in the app and all files, including when the user's messages contain typing mistakes.
 - Use one branch and one pull request for every step. Never push directly to main. Start from the latest main, or continue the existing branch for the same step. Include the relevant requirement numbers in every PR, for example R4 and R5.
 - Follow the phases in `docs/requirements.md`. Finish and verify the current phase before starting the next. Use AI offer reading only after phases 1–4 are complete.
@@ -72,4 +74,4 @@ Both reviewers are report-only agents. They return findings to the parent and le
 - The step satisfies its numbered requirements and stays within the current phase.
 - Relevant tests pass, including allowed and denied security tests. Run type, lint and build checks as available, and test changed screens at phone widths.
 - Review findings are addressed or documented honestly with any remaining limitation. Never claim an unrun check passed.
-- Update requirement status, decisions and evidence when appropriate. Commit the completed step on its branch and open or update its PR with requirement numbers, test results and proof. A phase is done when its end goal works and all its required checks pass.
+- Update requirement status, decisions and evidence when appropriate. When the user requests a PR, include requirement numbers, test results and proof. A phase is done when its end goal works and all its required checks pass.
