@@ -1,3 +1,4 @@
+import { CardCatalog } from '../components/CardCatalog'
 import { Link } from "react-router-dom"
 import { useEffect, useState, type FormEvent } from 'react'
 import { Field, Message } from '../components/Fields'
@@ -129,6 +130,9 @@ export function Wallet({ service, uid, name, initialTab = 'cards' }: {
       </div>
       <Message>{error}</Message>
       {error && <button className="text-link" onClick={() => { setError(''); setRetry(n => n + 1) }}>Retry loading</button>}
+      {tab === 'cards' && !editing && !busy && service === accountService && <CardCatalog key={uid} uid={uid} choose={entry => {
+        setEditingCard({ id: newRecordId(), value: { ...newCard(), ...entry }, create: true })
+      }} />}
       {editingCard && <CardForm initial={editingCard.value} cancel={() => setEditingCard(null)} save={async card => { await service.saveCard(uid, editingCard.id, card, editingCard.create); setEditingCard(null) }} />}
       {editingDiscount && <DiscountForm initial={editingDiscount.value} cancel={() => setEditingDiscount(null)} save={async discount => { await service.saveDiscount(uid, editingDiscount.id, discount, editingDiscount.create); setEditingDiscount(null) }} />}
       {!records && !error && <p role="status" className="empty">Loading your {tab}…</p>}

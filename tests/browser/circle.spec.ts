@@ -52,3 +52,36 @@ test('two phone sessions connect through registration, mark privately and discon
   await expect(guest.getByLabel('Mark Mira as')).toHaveCount(0)
   await guest.close()
 })
+
+test('catalog admin publishes a label and a member saves a private copy', async ({ page, browser, request }) => {
+  await page.goto('./')
+  await register(page, 'Ella')
+  await expect(page.getByRole('link', { name: 'My circle' })).toBeVisible()
+  const headers = { Authorization: 'Bearer owner' }
+  const accounts = await request.get('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-savetrio/accounts:batchGet', { headers })
+  const { users } = await accounts.json() as { users: { displayName: string; localId: string }[] }
+  const uid = users.find(person => person.displayName === 'Ella')!.localId
+  const role = await request.patch('http://127.0.0.1:8080/v1/projects/demo-savetrio/databases/(default)/documents/catalogAdmins/' + uid, {
+    headers, data: { fields: { enabled: { booleanValue: true } } },
+  })
+  expect(role.ok()).toBe(true)
+  await page.getByText('Browse card catalog').click()
+  await page.getByLabel('Bank name').fill('Sample Bank')
+  await page.getByLabel('Card name').fill('Travel')
+  await page.getByLabel('Card type').selectOption('debit')
+  await page.getByText('Add to catalog').click()
+  await expect(page.getByText('Added to the shared catalog.')).toBeVisible()
+  const member = await browser.newPage({ viewport: { width: 360, height: 800 } })
+  await member.goto('./')
+  await register(member, 'Noel')
+  await member.getByText('Browse card catalog').click()
+  await member.getByText('Use in my wallet').click()
+  await expect(member.getByLabel('Who can see it')).toHaveValue('0')
+  await expect(member.getByLabel('Card type')).toHaveValue('debit')
+  await member.getByRole('button', { name: 'Save card' }).click()
+  await expect(member.getByRole('heading', { name: 'Sample Bank · Travel' })).toBeVisible()
+  await member.getByText('Browse card catalog').click()
+  await expect(member.getByText('Use in my wallet')).toBeVisible()
+  await expect(member.getByText('Add to catalog')).toHaveCount(0)
+  await member.close()
+})

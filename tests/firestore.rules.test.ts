@@ -301,3 +301,35 @@ describe('circle rules', () => {
     await assertSucceeds(cleanup.commit())
   })
 })
+
+it('limits catalog publishing to the appointed admin and keeps wallets private', async () => {
+  const admin = env.authenticatedContext('catalogAdmin').firestore()
+  const reader = env.authenticatedContext('catalogReader').firestore()
+  const guest = env.unauthenticatedContext().firestore()
+  const path = 'cardCatalog/example'
+  const label = { bank: 'Sample Bank', name: 'Weekends', type: 'credit' }
+  const role = 'catalogAdmins/catalogAdmin'
+  await setDoc(doc(admin, 'users/catalogAdmin'), profile())
+  await setDoc(doc(reader, 'users/catalogReader'), profile())
+  await assertFails(setDoc(doc(admin, role), { enabled: true }))
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), role), { enabled: true })
+  })
+  await assertSucceeds(getDoc(doc(admin, role)))
+  await assertFails(getDoc(doc(reader, role)))
+  await assertFails(getDocs(collection(admin, 'catalogAdmins')))
+  await assertFails(setDoc(doc(reader, 'catalogAdmins/catalogReader'), { enabled: true }))
+  await assertFails(setDoc(doc(reader, path), label))
+  await assertFails(setDoc(doc(guest, path), label))
+  await assertFails(setDoc(doc(admin, path), { ...label, uid: 'catalogAdmin' }))
+  await assertFails(setDoc(doc(admin, path), { ...label, type: 'other' }))
+  await assertFails(setDoc(doc(admin, path), { ...label, name: '1234567890123456' }))
+  await assertSucceeds(setDoc(doc(admin, path), label))
+  await assertSucceeds(getDoc(doc(reader, path)))
+  await assertSucceeds(getDocs(collection(reader, 'cardCatalog')))
+  await assertFails(getDocs(collection(guest, 'cardCatalog')))
+  await assertFails(updateDoc(doc(admin, path), { name: 'New' }))
+  await assertFails(deleteDoc(doc(admin, path)))
+  await assertFails(setDoc(doc(admin, 'users/catalogReader/cards/example'), card))
+  await assertFails(getDocs(collection(admin, 'users/catalogReader/cards')))
+})

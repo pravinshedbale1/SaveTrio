@@ -51,6 +51,20 @@ service cloud.firestore {
         && data.stillEmployed is bool && data.version is int;
     }
 
+    // Only the project owner can provision a catalog writer through IAM.
+    match /catalogAdmins/{uid} {
+      allow get: if isOwner(uid) && active(uid);
+    }
+
+    match /cardCatalog/{id} {
+      allow read: if request.auth != null && active(request.auth.uid);
+      allow create: if request.auth != null && active(request.auth.uid)
+        && exists(/databases/$(database)/documents/catalogAdmins/$(request.auth.uid))
+        && fields(request.resource.data, ['bank', 'name', 'type'])
+        && safeLabel(request.resource.data.bank) && safeLabel(request.resource.data.name)
+        && request.resource.data.type in ['credit', 'debit'];
+    }
+
     match /users/{uid} {
       allow get: if isOwner(uid);
       allow create: if isOwner(uid)
