@@ -20,9 +20,10 @@ function CardForm({ initial, names, save, cancel }: { initial: Card; names: stri
     event.preventDefault()
     setBusy(true)
     setError('')
-    const reducingVisibility = card.name === initial.name && card.bank === initial.bank &&
-      card.type === initial.type && card.maxLevel < initial.maxLevel && (!initial.paused || card.paused)
-    if (!names.includes(card.name) && !reducingVisibility) {
+    const sameCard = card.name === initial.name && card.bank === initial.bank && card.type === initial.type
+    const reducesAccess = card.maxLevel <= initial.maxLevel && (!initial.paused || card.paused) &&
+      (card.maxLevel < initial.maxLevel || card.paused !== initial.paused)
+    if (!names.includes(card.name) && !(sameCard && reducesAccess)) {
       setBusy(false)
       setError('Choose an approved card name.')
       return

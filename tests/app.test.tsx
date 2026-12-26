@@ -180,3 +180,26 @@ it('hides the signup form during a registration pause', async () => {
   expect(await screen.findByText(/new registrations are paused/i)).toBeVisible()
   expect(screen.queryByLabelText('Password')).toBeNull()
 })
+
+it('allows a pause alone on a retired card while protecting its identity and visibility', async () => {
+  const adapter = service(example)
+  const card = { id: 'old', bank: 'Example Bank', name: 'Retired', type: 'credit' as const, paused: false, maxLevel: 1 as const, version: 1 }
+  adapter.watchCards = (_, change) => { change([card]); return () => undefined }
+  mount(adapter, '/cards')
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+  fireEvent.click(screen.getByLabelText('Pause this card'))
+  const save = screen.getByRole('button', { name: 'Save card' })
+  const visibility = screen.getByLabelText('Who can see it')
+  fireEvent.change(visibility, { target: { value: '2' } })
+  fireEvent.click(save)
+  expect(adapter.saveCard).not.toHaveBeenCalled()
+  fireEvent.change(visibility, { target: { value: '1' } })
+  const bank = screen.getByLabelText('Bank name')
+  fireEvent.change(bank, { target: { value: 'Other Bank' } })
+  fireEvent.click(save)
+  expect(adapter.saveCard).not.toHaveBeenCalled()
+  fireEvent.change(bank, { target: { value: card.bank } })
+  fireEvent.click(save)
+  await waitFor(() => expect(adapter.saveCard).toHaveBeenCalledWith('fictional', 'old',
+    expect.objectContaining({ paused: true, name: card.name, maxLevel: 1 }), false))
+})
