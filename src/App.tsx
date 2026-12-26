@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, Route, Routes } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useSearchParams } from 'react-router-dom'
 import { accountService } from './data/account'
 import type { Account as UserAccount, AccountService, Profile } from './data/contracts'
 import { errorMessage } from './lib/messages'
@@ -7,11 +7,14 @@ import { Login } from './pages/Login'
 import { Wallet } from './pages/Wallet'
 import { Purchase } from "./pages/Purchase"
 import { Account } from './pages/Account'
+import { Circle, Invitation } from './pages/Circle'
 
 function SignedIn({ account, service }: { account: UserAccount; service: AccountService }) {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
+  const [search] = useSearchParams()
+  const invitation = search.get('invite')
   useEffect(() => {
     let current = true
     service.profile(account).then(value => { if (current) setProfile(value) }, failure => { if (current) setError(errorMessage(failure)) })
@@ -34,7 +37,9 @@ function SignedIn({ account, service }: { account: UserAccount; service: Account
     <Route path="/purchase" element={<Purchase service={service} uid={account.uid} />} />
     <Route path="/results" element={<Purchase service={service} uid={account.uid} />} />
     <Route path="/account" element={profilePage} />
-    <Route path="*" element={<Navigate to="/" replace />} />
+    <Route path="/circle" element={<Circle uid={account.uid} />} />
+    <Route path="/invite/:token" element={<Invitation uid={account.uid} />} />
+    <Route path="*" element={<Navigate to={invitation ? '/invite/' + encodeURIComponent(invitation) : '/'} replace />} />
   </Routes>
 }
 
@@ -47,13 +52,17 @@ export default function App({ service = accountService, showEmail = import.meta.
   return <div className="app-shell">
     <header className="header">
       <Link to={account ? '/' : '/login'} className="wordmark">Savetrio<span>.</span></Link>
-      {account && <Link to="/account" className="profile-link" aria-label="My profile"><span className="avatar small" aria-hidden="true">{account.name.slice(0, 1).toUpperCase()}</span> Profile</Link>}
+      {account && <nav className="account-nav">
+        <Link to="/circle" className="profile-link">My circle</Link>
+        <Link to="/account" className="profile-link" aria-label="My profile"><span className="avatar small" aria-hidden="true">{account.name.slice(0, 1).toUpperCase()}</span> Profile</Link>
+      </nav>}
     </header>
     <main>
       {error ? <div className="empty"><p role="alert">{error}</p><button className="secondary" onClick={() => { setError(''); setRetry(n => n + 1) }}>Retry</button></div>
         : account === undefined ? <p role="status" className="empty">Loading Savetrio…</p>
         : account ? <SignedIn key={account.uid} service={service} account={account} />
         : <Routes>
+          <Route path="/invite/:token" element={<Login key="invite" service={service} mode="login" showEmail={showEmail} />} />
           <Route path="/login" element={<Login key="login" service={service} mode="login" showEmail={showEmail} />} />
           <Route path="/register" element={showEmail ? <Login key="register" service={service} mode="register" showEmail /> : <Navigate to="/login" replace />} />
           <Route path="/reset" element={showEmail ? <Login key="reset" service={service} mode="reset" showEmail /> : <Navigate to="/login" replace />} />

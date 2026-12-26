@@ -8,6 +8,7 @@ import {
   collection, doc, getDocsFromServer, limit, onSnapshot, query, runTransaction,
   serverTimestamp, writeBatch, type DocumentData,
 } from 'firebase/firestore'
+import { clearCircle } from './circle'
 import { getFirebase } from './firebase'
 import type { Account, AccountService, Profile } from './contracts'
 import { validateLabel, type Card, type Discount, type Saved } from '../lib/wallet'
@@ -85,6 +86,7 @@ async function save(uid: string, path: 'cards' | 'discounts', id: string, value:
       if (Object.keys(stored).length === Object.keys(incoming).length
         && Object.keys(incoming).every(key => stored[key] === incoming[key])) return
       if (create || expectedVersion !== version) throw new Error('This entry changed. Close the form and try again.')
+      if (path === 'cards') transaction.delete(doc(db, 'users', uid, 'shared', id))
       transaction.set(ref, { ...value, version: version + 1 })
     } else {
       if (!create) throw new Error('This entry was deleted. Close the form and try again.')
@@ -163,15 +165,24 @@ export const accountService: AccountService = {
     }
     await user.getIdToken(true)
     const profileRef = doc(db, 'users', user.uid)
-    await runTransaction(db, async transaction => {
+    const retired = await runTransaction(db, async transaction => {
       const profile = await transaction.get(profileRef)
-      if (profile.exists() && profile.data().state === 'active') transaction.update(profileRef, { state: 'deleting' })
+      if (!profile.exists()) {
+        const marker = await transaction.get(doc(db, 'retiredAccounts', user.uid))
+        if (marker.data()?.retired !== true) throw new Error('Could not verify account deletion.')
+        return true
+      }
+      if (profile.data().state === 'active') transaction.update(profileRef, { state: 'deleting' })
+      return false
     })
+    // A previous attempt may have finished Firestore cleanup before Auth failed.
+    if (retired) return deleteUser(user)
     // Marking deleting prevents other signed-in sessions from adding new entries.
-    for (const path of ['cards', 'discounts']) {
+    await clearCircle(user.uid)
+    for (const path of ['shared', 'marks', 'cards', 'discounts']) {
       const records = collection(db, 'users', user.uid, path)
       while (true) {
-        const page = await getDocsFromServer(query(records, limit(200)))
+        const page = await getDocsFromServer(query(records, limit(path === 'cards' ? 20 : 200)))
         if (page.empty) break
         const batch = writeBatch(db)
         page.docs.forEach(item => batch.delete(item.ref))
@@ -195,7 +206,10 @@ export const accountService: AccountService = {
     const { db } = getFirebase()
     const ref = doc(db, 'users', uid, path, id)
     await runTransaction(db, async transaction => {
-      if ((await transaction.get(ref)).exists()) transaction.delete(ref)
+      if ((await transaction.get(ref)).exists()) {
+        if (path === 'cards') transaction.delete(doc(db, 'users', uid, 'shared', id))
+        transaction.delete(ref)
+      }
     })
   },
 }

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Field, Message } from '../components/Fields'
 import type { AccountService } from '../data/contracts'
 import { errorMessage } from '../lib/messages'
@@ -16,6 +16,10 @@ export function Login({ service, mode, showEmail }: {
   const [busy, setBusy] = useState(false)
   const register = mode === 'register'
   const reset = mode === 'reset'
+  const { token } = useParams()
+  const [search] = useSearchParams()
+  const invite = token || search.get('invite')
+  const suffix = invite ? '?invite=' + encodeURIComponent(invite) : ''
 
   async function run(action: () => Promise<void>) {
     setBusy(true)
@@ -45,7 +49,7 @@ export function Login({ service, mode, showEmail }: {
     <div className="auth-intro">
       <div className="brand-icon" aria-hidden="true">S</div>
       <h1>{register ? 'Create account' : reset ? 'Reset password' : 'Welcome to Savetrio'}</h1>
-      <p>{register ? 'Start keeping track of your savings.' : reset ? 'Enter your email to get a reset link.' : 'Keep your cards and discounts together.'}</p>
+      <p>{reset ? 'Enter your email to get a reset link.' : invite ? 'Sign in or create an account to see your invitation.' : register ? 'Start keeping track of your savings.' : 'Keep your cards and discounts together.'}</p>
     </div>
     <div className="auth-controls">
       {mode === 'login' && <button className="secondary google" disabled={busy} onClick={() => void run(service.google)}>
@@ -58,13 +62,13 @@ export function Login({ service, mode, showEmail }: {
           <Field label="Email"><input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></Field>
           {!reset && <Field label="Password"><input required type="password" autoComplete={register ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} /></Field>}
           {register && <Field label="Password again"><input required type="password" autoComplete="new-password" value={repeat} onChange={e => setRepeat(e.target.value)} /></Field>}
-          {mode === 'login' && <Link className="text-link self-end" to="/reset">Forgot password?</Link>}
+          {mode === 'login' && <Link className="text-link self-end" to={'/reset' + suffix}>Forgot password?</Link>}
           <button className="primary" disabled={busy}>{busy ? 'Please wait…' : register ? 'Create account' : reset ? 'Send reset link' : 'Log in'}</button>
         </form>
         {!reset && <p className="hint hackathon">This is a hackathon project. Use a new password, not your real one.</p>}
-        {mode === 'login' && <p className="auth-footer">New here? <Link className="text-link" to="/register">Create account</Link></p>}
+        {mode === 'login' && <p className="auth-footer">New here? <Link className="text-link" to={'/register' + suffix}>Create account</Link></p>}
       </>}
-      {mode !== 'login' && <p className="auth-footer"><Link className="text-link" to="/login">Back to log in</Link></p>}
+      {mode !== 'login' && <p className="auth-footer"><Link className="text-link" to={'/login' + suffix}>Back to log in</Link></p>}
       <Message>{message}</Message>
     </div>
   </section>

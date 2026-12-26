@@ -4,6 +4,12 @@
 
 Savetrio helps people keep track of their cards and company or family discounts. The first phase will also compare eligible savings across stores.
 
+## My circle
+
+Open **My circle**, tap **Invite** and share the link with one person. The first acceptance or decline closes it. It expires after 48 hours. Each member can privately choose Family or Friend. Removal ends both sides of the connection. Blocking also prevents reconnection until the block is lifted.
+
+In the wallet, choose a level above Nobody and tap **Share with my circle** to show the bank, card name and type to direct connections. Editing or pausing withdraws the label. The reach switch saves your choice for future indirect search.
+
 ## Run locally
 
 Install Node.js 22 or newer and Java 25 or newer. Then install the dependencies.
@@ -33,6 +39,8 @@ Open http://localhost:5173/SaveTrio/ and log in. The emulator dashboard is at ht
 | Rahul | rahul@example.com | SavetrioTest123! |
 | Amit | amit@example.com | SavetrioTest123! |
 | Zoya | zoya@example.com | SavetrioTest123! |
+
+With the emulators running, use `npm run seed:circle` to create or reuse the four accounts and connect Pravin → Rahul → Amit → Zoya. It turns on reach for Rahul and Amit. Start with a fresh emulator for exactly three links. The command preserves existing connections and respects blocks. It prepares the chain for future level 2 and 3 tests.
 
 These accounts and passwords are for the local emulator only. The seed command connects only to the fixed local emulator endpoints and refuses conflicting project or emulator settings. Running it again reuses the same accounts and profiles.
 

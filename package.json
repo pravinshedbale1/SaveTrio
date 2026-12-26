@@ -15,6 +15,7 @@
     "lint": "eslint .",
     "test:rules": "firebase emulators:exec --only auth,firestore --project demo-savetrio \"vitest run tests/firestore.rules.test.ts tests/auth.integration.test.ts tests/seed.integration.test.ts\"",
     "emulators": "firebase emulators:start --only auth,firestore --project demo-savetrio",
+    "seed:circle": "node scripts/seed-emulator.mjs --circle",
     "seed:emulator": "node scripts/seed-emulator.mjs",
     "test:e2e": "firebase emulators:exec --only auth,firestore --project demo-savetrio \"playwright test\""
   },

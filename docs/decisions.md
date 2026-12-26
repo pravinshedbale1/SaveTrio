@@ -45,3 +45,11 @@ Apply company savings first. Round each percentage to the nearest paisa, with ha
 ### Repeated project tasks
 
 Keep four small skills in .agents/skills so each checkout uses the same instructions. Offer examples belong in tests. Privacy and feature checks report findings. Only the evidence skill writes to EVIDENCE.md, using verified details.
+
+### Direct circle (R10–R14)
+
+An invitation is a transferable link. The first signed-in recipient to answer consumes it. Firestore checks 48 hours against server time. Account cleanup replaces the link with a retired marker so its code cannot be reused. Links are independent of any messaging app. A block stops the two accounts from opening each other's invitations or reconnecting.
+
+Both ready records and the pair change in one transaction. Removal clears both records and advances the generation. The pair keeps independent block flags. Each person stores their mark privately in users/{uid}/marks/{peer}, with the current generation, and their reach choice in users/{uid}/settings/circle. Missing settings mean off and trigger the first-connection question. Google photos use trusted image hosts. Other accounts use initials.
+
+Direct friends may read users/{uid}/shared only while connected. Each confirmed label contains just the bank, card name and type. Every card change withdraws the label atomically. A new confirmation is required to share again. Cleanup deletes at most 20 cards per batch because the rules check one label per deletion. Indirect routes and request writes stay closed pending their separate checks.
