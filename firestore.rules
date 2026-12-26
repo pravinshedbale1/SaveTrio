@@ -66,11 +66,25 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/retiredAccounts/$(uid)).data.retired == true;
 
       match /cards/{id} {
-        allow read, delete: if isOwner(uid);
+        allow read: if isOwner(uid);
+        allow delete: if isOwner(uid) && !existsAfter(/databases/$(database)/documents/users/$(uid)/shared/$(id));
         allow create: if isOwner(uid) && active(uid) && validCard(request.resource.data)
           && request.resource.data.version == 1;
         allow update: if isOwner(uid) && active(uid) && validCard(request.resource.data)
+          && !existsAfter(/databases/$(database)/documents/users/$(uid)/shared/$(id))
           && request.resource.data.version == resource.data.version + 1;
+      }
+
+      // Only an explicitly confirmed copy of the current card label is visible.
+      match /shared/{id} {
+        function matchesCard(label) {
+          let card = getAfter(/databases/$(database)/documents/users/$(uid)/cards/$(id)).data;
+          return card.maxLevel > 0 && !card.paused
+            && label == {'bank': card.bank, 'name': card.name, 'type': card.type};
+        }
+        allow read: if isOwner(uid) || (request.auth != null && connected(uid, request.auth.uid));
+        allow create, update: if isOwner(uid) && active(uid) && matchesCard(request.resource.data);
+        allow delete: if isOwner(uid);
       }
 
       match /discounts/{id} {
@@ -80,6 +94,158 @@ service cloud.firestore {
         allow update: if isOwner(uid) && active(uid) && validDiscount(request.resource.data)
           && request.resource.data.version == resource.data.version + 1;
       }
+    }
+
+    // The separator is outside the UID alphabet used by the sign-in providers.
+    function pairKey(a, b) {
+      return a < b ? a + '~' + b : b + '~' + a;
+    }
+
+    function pairPath(a, b) {
+      return /databases/$(database)/documents/pairs/$(pairKey(a, b));
+    }
+
+    function connected(a, b) {
+      return active(a) && active(b) && get(pairPath(a,b)).data.state == 'connected';
+    }
+
+    function readyPath(a, b) {
+      return /databases/$(database)/documents/users/$(a)/ready/$(b);
+    }
+
+    function nameOf(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data.displayName;
+    }
+
+    function deletingAccount() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.state == 'deleting';
+    }
+
+    function validLink(invite) {
+      return invite.state == 'open'
+        && request.time < invite.createdAt + duration.value(48, 'h')
+        && active(invite.inviter) && active(request.auth.uid)
+        && request.auth.uid != invite.inviter;
+    }
+
+    function unblocked(a, b) {
+      return !exists(pairPath(a,b)) || get(pairPath(a,b)).data.blockedBy == [false,false];
+    }
+
+    function safePicture() {
+      let url = request.auth.token.get('picture', '');
+      return url is string && url.matches('https://lh[0-9]+[.]googleusercontent[.]com/.*') ? url : '';
+    }
+
+    match /invites/{token} {
+      allow create: if request.auth != null && active(request.auth.uid)
+        && token.matches('[A-Za-z0-9_-]{20,64}')
+        && fields(request.resource.data, ['inviter','displayName','photoURL','createdAt','state','acceptedBy'])
+        && isOwner(request.resource.data.inviter)
+        && request.resource.data.displayName == nameOf(request.auth.uid)
+        && request.resource.data.photoURL == safePicture()
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.state == 'open' && request.resource.data.acceptedBy == '';
+      allow get: if isOwner(resource.data.inviter)
+        || (request.auth != null && validLink(resource.data)
+          && unblocked(request.auth.uid, resource.data.inviter));
+      allow list: if isOwner(resource.data.inviter) || isOwner(resource.data.acceptedBy);
+      allow update: if (isOwner(resource.data.inviter) || isOwner(resource.data.acceptedBy))
+        && deletingAccount() && request.resource.data == {'state': 'retired'};
+      allow update: if request.auth != null && validLink(resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','acceptedBy'])
+        && ((request.resource.data.state == 'declined' && request.resource.data.acceptedBy == ''
+            && unblocked(request.auth.uid, resource.data.inviter))
+          || (request.resource.data.state == 'accepted' && isOwner(request.resource.data.acceptedBy)
+            && getAfter(pairPath(request.auth.uid, resource.data.inviter)).data.token == token
+            && getAfter(pairPath(request.auth.uid, resource.data.inviter)).data.state == 'connected'));
+    }
+
+    function acceptedPair(pair) {
+      let path = /databases/$(database)/documents/invites/$(pair.token);
+      let a = pair.members[0];
+      let b = pair.members[1];
+      let other = isOwner(a) ? b : a;
+      return pair.state == 'connected' && pair.blockedBy == [false,false]
+        && get(path).data.state == 'open'
+        && getAfter(path).data.state == 'accepted'
+        && getAfter(path).data.inviter == other
+        && isOwner(getAfter(path).data.acceptedBy)
+        && getAfter(readyPath(a,b)).data.generation == pair.generation
+        && getAfter(readyPath(b,a)).data.generation == pair.generation;
+    }
+
+    function disconnected(pair) {
+      let a = pair.members[0];
+      let b = pair.members[1];
+      let mine = isOwner(a) ? 0 : 1;
+      let theirs = 1 - mine;
+      return pair.state == 'removed' && pair.token == ''
+        && pair.blockedBy is list && pair.blockedBy.size() == 2
+        && pair.blockedBy[mine] is bool
+        && pair.blockedBy[theirs] == resource.data.blockedBy[theirs]
+        && (resource.data.state == 'connected' || pair.blockedBy != resource.data.blockedBy)
+        && !existsAfter(readyPath(a,b)) && !existsAfter(readyPath(b,a));
+    }
+
+    match /pairs/{key} {
+      allow get: if request.auth != null && (resource == null
+        ? (request.auth.uid.matches('[A-Za-z0-9_-]+')
+          && (key.matches(request.auth.uid + '~[A-Za-z0-9_-]+')
+            || key.matches('[A-Za-z0-9_-]+~' + request.auth.uid)))
+        : request.auth.uid in resource.data.members);
+      allow list: if request.auth != null && request.auth.uid in resource.data.members;
+      allow create: if request.auth != null
+        && fields(request.resource.data, ['members','state','generation','token','blockedBy'])
+        && request.resource.data.members is list && request.resource.data.members.size() == 2
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.members[0].matches('[A-Za-z0-9_-]+')
+        && request.resource.data.members[1].matches('[A-Za-z0-9_-]+')
+        && request.resource.data.members[0] < request.resource.data.members[1]
+        && key == pairKey(request.resource.data.members[0],request.resource.data.members[1])
+        && request.resource.data.generation is int && request.resource.data.generation == 1
+        && acceptedPair(request.resource.data);
+      allow update: if request.auth != null && request.auth.uid in resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','generation','token','blockedBy'])
+        && request.resource.data.generation is int
+        && request.resource.data.generation == resource.data.generation + 1
+        && (disconnected(request.resource.data)
+          || (resource.data.state == 'removed' && resource.data.blockedBy == [false,false]
+            && acceptedPair(request.resource.data)));
+      allow delete: if request.auth != null && request.auth.uid in resource.data.members
+        && deletingAccount()
+        && !existsAfter(readyPath(resource.data.members[0],resource.data.members[1]))
+        && !existsAfter(readyPath(resource.data.members[1],resource.data.members[0]));
+    }
+
+    match /users/{uid}/ready/{other} {
+      function matchesPair(data) {
+        let pair = getAfter(pairPath(uid,other)).data;
+        return pair.state == 'connected' && pair.generation == data.generation
+          && fields(data, ['displayName','photoURL','generation'])
+          && data.displayName == nameOf(other)
+          && data.photoURL == (isOwner(other) ? safePicture()
+            : getAfter(/databases/$(database)/documents/invites/$(pair.token)).data.photoURL);
+      }
+      allow read: if isOwner(uid);
+      allow create: if (isOwner(uid) || isOwner(other)) && matchesPair(request.resource.data);
+      allow delete: if (isOwner(uid) || isOwner(other))
+        && (!existsAfter(pairPath(uid,other)) || getAfter(pairPath(uid,other)).data.state == 'removed');
+    }
+
+    match /users/{uid}/marks/{other} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid) && connected(uid,other)
+        && fields(request.resource.data, ['mark','generation'])
+        && request.resource.data.mark in ['Friend','Family']
+        && request.resource.data.generation == get(pairPath(uid,other)).data.generation;
+    }
+
+    match /users/{uid}/settings/circle {
+      allow get: if isOwner(uid);
+      allow create, update: if isOwner(uid) && active(uid)
+        && fields(request.resource.data, ['reach']) && request.resource.data.reach is bool;
+      allow delete: if isOwner(uid) && deletingAccount();
     }
 
     // Prevent another session from recreating a profile after cleanup.

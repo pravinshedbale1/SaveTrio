@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterAll, beforeAll, describe, it } from 'vitest'
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
-import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, getDocs, query, where, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
 import { readFile } from 'node:fs/promises'
 import { newCard, newDiscount } from '../src/lib/wallet'
 
@@ -110,5 +110,169 @@ describe('private wallet rules', () => {
     await assertFails(getDocs(collection(db, 'retiredAccounts')))
     await assertFails(deleteDoc(marker))
     await assertFails(setDoc(profileRef, profile()))
+  })
+})
+
+it('shows only confirmed labels to direct members and revokes them on edits or removal', async () => {
+  const alice = env.authenticatedContext('alba').firestore()
+  const bob = env.authenticatedContext('brin').firestore()
+  const third = env.authenticatedContext('cato').firestore()
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore()
+    for (const id of ['alba', 'brin', 'cato']) await setDoc(doc(db, 'users', id), profile())
+    await setDoc(doc(db, 'pairs/alba~brin'), {
+      members: ['alba', 'brin'], state: 'connected', blockedBy: [false, false], generation: 1, token: 'fictional',
+    })
+  })
+  const source = doc(alice, 'users/alba/cards/rewards')
+  const label = doc(alice, 'users/alba/shared/rewards')
+  const summary = { bank: card.bank, name: card.name, type: card.type }
+  await setDoc(source, card)
+  await assertFails(setDoc(label, summary))
+  await updateDoc(source, { maxLevel: 1, version: 2 })
+  await assertFails(setDoc(label, { ...summary, email: 'fiction@example.com' }))
+  await assertFails(setDoc(doc(bob, label.path), summary))
+  await assertSucceeds(setDoc(label, summary))
+  await assertSucceeds(getDocs(collection(bob, 'users/alba/shared')))
+  await assertFails(getDoc(doc(bob, source.path)))
+  await assertFails(getDoc(doc(third, label.path)))
+  await assertFails(deleteDoc(source))
+  await assertFails(updateDoc(source, { maxLevel: 0, version: 3 }))
+  const pause = writeBatch(alice)
+  pause.delete(label)
+  pause.update(source, { paused: true, version: 3 })
+  await assertSucceeds(pause.commit())
+  await assertFails(setDoc(label, summary))
+  await updateDoc(source, { paused: false, version: 4 })
+  await setDoc(label, summary)
+  await updateDoc(doc(alice, 'pairs/alba~brin'), { state: 'removed', generation: 2, token: '' })
+  await assertFails(getDocs(collection(bob, 'users/alba/shared')))
+})
+
+describe('circle rules', () => {
+  const a = 'circle-a'
+  const b = 'circle-b'
+  const c = 'circle-c'
+  const pair = 'pairs/' + a + '~' + b
+  const invite = (token: string) => 'invites/' + token
+  const ready = (uid: string, other: string) => 'users/' + uid + '/ready/' + other
+  const first = 'first-fictional-invite'
+  const second = 'second-fictional-invite'
+  const open = () => ({
+    inviter: a, displayName: 'Fictional Person', photoURL: '', createdAt: serverTimestamp(),
+    state: 'open', acceptedBy: '',
+  })
+  const connection = { members: [a, b], state: 'connected', blockedBy: [false, false], generation: 1, token: first }
+  const identity = { displayName: 'Fictional Person', photoURL: '', generation: 1 }
+  function account(uid: string) {
+    return env.authenticatedContext(uid).firestore()
+  }
+  function accept(uid: string, token: string, generation = 1) {
+    const db = account(uid)
+    const batch = writeBatch(db)
+    batch.update(doc(db, invite(token)), { state: 'accepted', acceptedBy: uid })
+    batch.set(doc(db, pair), { ...connection, token, generation })
+    batch.set(doc(db, ready(a,b)), { ...identity, generation })
+    batch.set(doc(db, ready(b,a)), { ...identity, generation })
+    return batch.commit()
+  }
+
+  it('requires consent, rejects expired links and consumes accepted and declined links once', async () => {
+    const alice = account(a)
+    const bob = account(b)
+    for (const [db, uid] of [[alice, a], [bob, b], [account(c), c]] as const) {
+      await assertSucceeds(setDoc(doc(db, 'users', uid), profile()))
+    }
+    const expired = 'old-fictional-invite'
+    await env.withSecurityRulesDisabled(async context => {
+      await setDoc(doc(context.firestore(), invite(expired)), { ...open(), createdAt: new Date(Date.now() - 49 * 3600000) })
+    })
+    await assertFails(getDoc(doc(bob, invite(expired))))
+    await assertFails(accept(b, expired))
+    await assertFails(setDoc(doc(bob, invite(first)), open()))
+    await assertSucceeds(setDoc(doc(alice, invite(first)), open()))
+    await assertFails(getDocs(collection(bob, 'invites')))
+    await assertSucceeds(getDocs(query(collection(alice, 'invites'), where('inviter', '==', a))))
+    await assertFails(deleteDoc(doc(alice, invite(first))))
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), invite(first))))
+    await assertSucceeds(getDoc(doc(bob, invite(first))))
+    await assertFails(setDoc(doc(bob, pair), connection))
+    await assertFails(updateDoc(doc(bob, invite(first)), { state: 'accepted', acceptedBy: b }))
+    await assertFails(accept(a, first))
+    await assertFails(accept(c, first))
+    await assertSucceeds(setDoc(doc(alice, invite(second)), open()))
+    await assertSucceeds(updateDoc(doc(bob, invite(second)), { state: 'declined' }))
+    await assertFails(accept(b, second))
+    await assertSucceeds(accept(b, first))
+    await assertFails(accept(b, first))
+    await assertFails(getDoc(doc(account(c), pair)))
+    await assertSucceeds(getDocs(query(collection(alice, 'pairs'), where('members', 'array-contains', a))))
+    await assertFails(getDocs(query(collection(account(c), 'pairs'), where('members', 'array-contains', a))))
+    await assertFails(getDoc(doc(account(c), ready(a,b))))
+    await assertFails(getDoc(doc(bob, 'users', a)))
+    await assertSucceeds(getDoc(doc(alice, ready(a,b))))
+    await assertSucceeds(getDoc(doc(bob, ready(b,a))))
+    await assertFails(updateDoc(doc(bob, ready(b,a)), { displayName: 'Fake' }))
+  })
+
+  it('keeps marks and reach-through choices private to each owner', async () => {
+    const alice = account(a)
+    const bob = account(b)
+    const mark = 'users/' + a + '/marks/' + b
+    const settings = 'users/' + a + '/settings/circle'
+    await assertSucceeds(setDoc(doc(alice, mark), { mark: 'Family', generation: 1 }))
+    await assertSucceeds(setDoc(doc(bob, 'users', b, 'marks', a), { mark: 'Friend', generation: 1 }))
+    await assertFails(getDoc(doc(bob, mark)))
+    await assertFails(updateDoc(doc(bob, mark), { mark: 'Friend' }))
+    await assertFails(updateDoc(doc(alice, mark), { mark: 'Neighbour' }))
+    await assertSucceeds(updateDoc(doc(alice, mark), { mark: 'Friend' }))
+    await assertSucceeds(setDoc(doc(alice, settings), { reach: true }))
+    await assertFails(updateDoc(doc(bob, settings), { reach: false }))
+    await assertFails(getDoc(doc(bob, settings)))
+    await assertSucceeds(updateDoc(doc(alice, settings), { reach: false }))
+    await assertSucceeds(getDoc(doc(alice, settings)))
+  })
+
+  it('disconnects atomically, requires fresh consent and enforces each block independently', async () => {
+    const alice = account(a)
+    const bob = account(b)
+    const removed = { state: 'removed', token: '', generation: 2 }
+    await assertFails(updateDoc(doc(alice, pair), removed))
+    const batch = writeBatch(alice)
+    batch.update(doc(alice, pair), removed)
+    batch.delete(doc(alice, ready(a,b)))
+    batch.delete(doc(alice, ready(b,a)))
+    await assertSucceeds(batch.commit())
+    await assertFails(setDoc(doc(bob, ready(b,a)), identity))
+    await assertFails(setDoc(doc(bob, 'users', b, 'marks', a), { mark: 'Friend', generation: 2 }))
+    await assertFails(setDoc(doc(bob, 'requests', 'new'), { recipient: a }))
+    await assertFails(accept(b, first, 3))
+    await assertSucceeds(updateDoc(doc(alice, pair), { blockedBy: [true,false], generation: 3 }))
+    const fresh = 'fresh-fictional-invite'
+    await assertSucceeds(setDoc(doc(alice, invite(fresh)), open()))
+    await assertFails(getDoc(doc(bob, invite(fresh))))
+    await assertFails(accept(b, fresh, 4))
+    await assertFails(updateDoc(doc(bob, pair), { blockedBy: [false,false], generation: 4 }))
+    await assertSucceeds(updateDoc(doc(alice, pair), { blockedBy: [false,false], generation: 4 }))
+    await assertSucceeds(accept(b, fresh, 5))
+    const block = writeBatch(bob)
+    block.update(doc(bob, pair), { ...removed, generation: 6, blockedBy: [false, true] })
+    block.delete(doc(bob, ready(a,b)))
+    block.delete(doc(bob, ready(b,a)))
+    await assertSucceeds(block.commit())
+    await assertSucceeds(updateDoc(doc(alice, pair), { generation: 7, blockedBy: [true, true] }))
+    await assertFails(updateDoc(doc(alice, pair), { generation: 8, blockedBy: [false, false] }))
+    await assertFails(deleteDoc(doc(alice, pair)))
+    const deleting = env.authenticatedContext(a, { auth_time: Math.floor(Date.now() / 1000) }).firestore()
+    await assertSucceeds(updateDoc(doc(deleting, 'users', a), { state: 'deleting' }))
+    await assertFails(deleteDoc(doc(deleting, invite(first))))
+    await assertSucceeds(setDoc(doc(deleting, invite(first)), { state: 'retired' }))
+    await assertFails(setDoc(doc(bob, invite(first)), { ...open(), inviter: b }))
+    await assertSucceeds(deleteDoc(doc(deleting, 'users', a, 'settings', 'circle')))
+    const cleanup = writeBatch(deleting)
+    cleanup.delete(doc(deleting, pair))
+    cleanup.delete(doc(deleting, ready(a,b)))
+    cleanup.delete(doc(deleting, ready(b,a)))
+    await assertSucceeds(cleanup.commit())
   })
 })

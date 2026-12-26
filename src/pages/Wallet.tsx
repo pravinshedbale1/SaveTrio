@@ -2,6 +2,8 @@ import { Link } from "react-router-dom"
 import { useEffect, useState, type FormEvent } from 'react'
 import { Field, Message } from '../components/Fields'
 import type { AccountService } from '../data/contracts'
+import { accountService } from '../data/account'
+import { shareCard, watchSharedIds } from '../data/sharing'
 import { errorMessage } from '../lib/messages'
 import { discountStatus, hasLongNumber, newCard, newDiscount, privacyWarning, sensitiveWarning, toPaise, today, validateLabel, visibility, type Card, type Discount, type Saved } from '../lib/wallet'
 
@@ -87,12 +89,16 @@ export function Wallet({ service, uid, name, initialTab = 'cards' }: {
 }) {
   const [tab, setTab] = useState(initialTab)
   const [cards, setCards] = useState<Saved<Card>[] | null>(null)
+  const [sharedIds, setSharedIds] = useState<string[]>([])
   const [discounts, setDiscounts] = useState<Saved<Discount>[] | null>(null)
   const [editingCard, setEditingCard] = useState<{ id: string; value: Card; create: boolean } | null>(null)
   const [editingDiscount, setEditingDiscount] = useState<{ id: string; value: Discount; create: boolean } | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [retry, setRetry] = useState(0)
+  useEffect(() => {
+    if (service === accountService) return watchSharedIds(uid, setSharedIds)
+  }, [service, uid])
   useEffect(() => {
     const fail = (e: unknown) => setError(errorMessage(e))
     const cardsOff = service.watchCards(uid, setCards, fail)
@@ -131,6 +137,9 @@ export function Wallet({ service, uid, name, initialTab = 'cards' }: {
         {tab === 'cards' && cards?.map(({ id, ...card }) => <article key={id} className="record">
           <div className="record-title"><div className="card-icon" aria-hidden="true">▤</div><div><h3>{card.bank} · {card.name}</h3><p>{card.type === 'credit' ? 'Credit' : 'Debit'} card</p></div></div>
           <div className="record-meta"><span>{visibility[card.maxLevel]}</span><span>{card.paused ? 'Paused' : 'Active'}</span></div>
+          {card.maxLevel > 0 && !card.paused && (sharedIds.includes(id)
+            ? <p className="verified">Shared with my circle</p>
+            : <button className="secondary" disabled={editing || busy} onClick={() => void action(() => shareCard(uid, id))}>Share with my circle</button>)}
           <div className="record-actions">
             <button disabled={editing || busy} onClick={() => setEditingCard({ id, value: card, create: false })}>Edit</button>
             <button disabled={editing || busy} onClick={() => void action(() => service.saveCard(uid, id, { ...card, paused: !card.paused }))}>{card.paused ? 'Resume' : 'Pause'}</button>

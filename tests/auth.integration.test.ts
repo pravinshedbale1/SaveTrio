@@ -82,6 +82,9 @@ describe('auth and private wallet with real emulator SDK calls', () => {
     expect((await getDocsFromServer(collection(db, 'users', user.uid, 'cards'))).size).toBe(2)
     await service.logout()
     await service.login(email, resetPassword)
+    // Exercise a second cleanup page under the Firestore batch lookup limit.
+    await Promise.all(Array.from({ length: 21 }, (_, index) =>
+      service.saveCard(user.uid, "extra-" + index, { ...newCard(), bank: "Example Bank", name: "Basic" }, true)))
     await service.deleteAccount(resetPassword)
     expect(auth.currentUser).toBeNull()
     await expect(service.login(email, resetPassword)).rejects.toThrow()

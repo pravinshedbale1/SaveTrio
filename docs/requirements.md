@@ -340,11 +340,11 @@ Every requirement has one number. “Existing” means a common feature or appro
 
 | Requirement number | Name | Phase | Existing or new | Status |
 | --- | --- | --- | --- | --- |
-| R10 | Invite and accept | 2 | Existing | Not started |
-| R11 | Family or friend mark | 2 | New | Not started |
-| R12 | Remove and block | 2 | Existing | Not started |
-| R13 | Card visibility | 2 | New | Not started |
-| R14 | Circle reach-through switch | 2 | New | Not started |
+| R10 | Invite and accept | 2 | Existing | Implemented |
+| R11 | Family or friend mark | 2 | New | Private marks implemented, discounts pending R17 |
+| R12 | Remove and block | 2 | Existing | Direct removal and blocking implemented, indirect paths and requests pending |
+| R13 | Card visibility | 2 | New | Direct sharing implemented, indirect visibility pending |
+| R14 | Circle reach-through switch | 2 | New | Setting implemented, route checks pending |
 | R15 | Prepared circle records | 2 | Existing | Not started |
 | R16 | Find card help up to three levels | 2 | New | Not started |
 | R17 | Company and family discounts from level 1 | 2 | New | Not started |
