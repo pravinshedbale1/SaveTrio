@@ -83,7 +83,10 @@ function option(
     const amount = savings(remaining, terms.offer.unit, terms.value, terms.cap)
     if (terms.offer.timing === 'Instant') instant = amount
     cashback = terms.offer.timing === 'Instant' ? terms.extra : amount
-    if (cashback > remaining - instant) throw Error('Check cashback against the remaining price.')
+    if (cashback > remaining - instant) {
+      if (company) return
+      throw Error('Check cashback against the remaining price.')
+    }
   }
   const own =
     !offer ||

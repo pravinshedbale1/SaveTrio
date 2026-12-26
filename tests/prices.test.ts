@@ -99,3 +99,17 @@ it('rejects invalid dates and unsupported terms', () => {
   for (const change of [{ end: '2099-02-31' }, { type: 'other' }, { unit: 'unknown' }, { timing: 'unknown' }])
     expect(() => run(change)).toThrow()
 })
+it('keeps single offers and other stores when only the pair exceeds the price', () => {
+  const fixed = { ...company, unit: 'rupees' as const, value: 500000 }
+  const instant = { ...offer, unit: 'rupees', value: '4000', extra: '2000' }
+  const shop = { ...store, price: '10000', offers: [instant] }
+  const other = { ...store, name: 'Other', price: '6000', offers: [] }
+  const result = compare('Oak', [shop, other], [card], [fixed], today)
+  expect(result.options.map(item => [item.store, item.final])).toEqual([
+    [shop.name, 400000],
+    [shop.name, 500000],
+    [other.name, 600000],
+    [shop.name, 1000000],
+  ])
+  expect(() => compare('Oak', [{ ...shop, price: '5000' }], [card], [], today)).toThrow(/cashback/)
+})

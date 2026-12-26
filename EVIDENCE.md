@@ -135,3 +135,9 @@ The model and reasoning level for all four steps were verified from the local Co
 - What went wrong — The browser test tried to fill cashback before selecting the instant offer. A prohibited pair could also interrupt comparison, and history navigation could show an old result.
 - What changed — Select the timing first, skip forbidden pairs before calculation and clear stale results on edits and wallet changes. Purchase drafts last for the current comparison. Checkout confirmation is deferred.
 - Proof — [Calculator tests](https://github.com/pravinshedbale1/SaveTrio/blob/2808b73ec0f98be873e48a32996160d24d6dcda7/tests/prices.test.ts) and [phone test](https://github.com/pravinshedbale1/SaveTrio/blob/2808b73ec0f98be873e48a32996160d24d6dcda7/tests/browser/wallet.spec.ts).
+
+### Phase 1 · PR #6 review (R6–R7)
+
+- Stage and capability — Codex review follow-up with GitHub CLI and Vitest. GPT-6 family, exact reasoning level unavailable. The price boundary needed a regression test across stores.
+- Failure and change — Excess cashback in a combined option stopped all comparisons. Skip only that pair and keep validation for invalid standalone offers.
+- Result and proof — Reproduced the failure first. All 25 tests passed after the fix, including the [multiple-store case](tests/prices.test.ts).
