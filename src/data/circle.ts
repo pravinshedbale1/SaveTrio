@@ -113,10 +113,8 @@ export async function disconnect(uid: string, peer: string, action: 'remove' | '
 
 export async function clearCircle(uid: string) {
   const { db } = getFirebase()
-  for (const field of ['inviter', 'acceptedBy']) {
-    const invites = await getDocsFromServer(query(collection(db, 'invites'), where(field, '==', uid)))
-    for (const invite of invites.docs) await setDoc(invite.ref, { state: 'retired' })
-  }
+  const invites = await getDocsFromServer(query(collection(db, 'invites'), where('inviter', '==', uid)))
+  for (const invite of invites.docs) await setDoc(invite.ref, { state: 'retired' })
   const pairs = await getDocsFromServer(myPairs(uid))
   for (const pair of pairs.docs) {
     const peer = pair.data().members.find((id: string) => id !== uid)

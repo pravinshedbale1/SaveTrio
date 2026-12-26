@@ -160,7 +160,7 @@ describe('circle rules', () => {
   const second = 'second-fictional-invite'
   const open = () => ({
     inviter: a, displayName: 'Fictional Person', photoURL: '', createdAt: serverTimestamp(),
-    state: 'open', acceptedBy: '',
+    state: 'open',
   })
   const connection = { members: [a, b], state: 'connected', blockedBy: [false, false], generation: 1, token: first }
   const identity = { displayName: 'Fictional Person', photoURL: '', generation: 1 }
@@ -170,7 +170,7 @@ describe('circle rules', () => {
   function accept(uid: string, token: string, generation = 1) {
     const db = account(uid)
     const batch = writeBatch(db)
-    batch.update(doc(db, invite(token)), { state: 'accepted', acceptedBy: uid })
+    batch.set(doc(db, invite(token)), { state: 'accepted' })
     batch.set(doc(db, pair), { ...connection, token, generation })
     batch.set(doc(db, ready(a,b)), { ...identity, generation })
     batch.set(doc(db, ready(b,a)), { ...identity, generation })
@@ -201,9 +201,12 @@ describe('circle rules', () => {
     await assertFails(accept(a, first))
     await assertFails(accept(c, first))
     await assertSucceeds(setDoc(doc(alice, invite(second)), open()))
-    await assertSucceeds(updateDoc(doc(bob, invite(second)), { state: 'declined' }))
+    await assertSucceeds(setDoc(doc(bob, invite(second)), { state: 'declined' }))
     await assertFails(accept(b, second))
+    await assertFails(setDoc(doc(bob, invite(first)), { state: 'accepted' }))
     await assertSucceeds(accept(b, first))
+    await assertFails(getDoc(doc(bob, invite(first))))
+    await assertFails(getDocs(query(collection(bob, 'invites'), where('acceptedBy', '==', b))))
     await assertFails(accept(b, first))
     await assertFails(getDoc(doc(account(c), pair)))
     await assertSucceeds(getDocs(query(collection(alice, 'pairs'), where('members', 'array-contains', a))))
@@ -250,6 +253,8 @@ describe('circle rules', () => {
     batch.delete(doc(alice, ready(a,b)))
     batch.delete(doc(alice, ready(b,a)))
     await assertSucceeds(batch.commit())
+    await assertFails(getDoc(doc(bob, invite(first))))
+    await assertFails(getDocs(query(collection(bob, 'invites'), where('acceptedBy', '==', b))))
     await assertFails(setDoc(doc(bob, ready(b,a)), identity))
     await assertFails(setDoc(doc(bob, 'users', b, 'marks', a), { mark: 'Friend', generation: 2 }))
     await assertFails(setDoc(doc(bob, 'requests', 'new'), { recipient: a }))
@@ -277,13 +282,16 @@ describe('circle rules', () => {
     block.delete(doc(bob, ready(a,b)))
     block.delete(doc(bob, ready(b,a)))
     await assertSucceeds(block.commit())
+    await assertFails(getDoc(doc(bob, invite(fresh))))
+    await assertFails(getDocs(query(collection(bob, 'invites'), where('acceptedBy', '==', b))))
     await assertSucceeds(updateDoc(doc(alice, pair), { generation: 9, blockedBy: [true, true] }))
     await assertFails(updateDoc(doc(alice, pair), { generation: 10, blockedBy: [false, false] }))
     await assertFails(deleteDoc(doc(alice, pair)))
     const deleting = env.authenticatedContext(a, { auth_time: Math.floor(Date.now() / 1000) }).firestore()
     await assertSucceeds(updateDoc(doc(deleting, 'users', a), { state: 'deleting' }))
     await assertFails(deleteDoc(doc(deleting, invite(first))))
-    await assertSucceeds(setDoc(doc(deleting, invite(first)), { state: 'retired' }))
+    await assertFails(setDoc(doc(deleting, invite(first)), { state: 'retired' }))
+    await assertSucceeds(setDoc(doc(deleting, invite(unused)), { state: 'retired' }))
     await assertFails(setDoc(doc(bob, invite(first)), { ...open(), inviter: b }))
     await assertSucceeds(deleteDoc(doc(deleting, 'users', a, 'settings', 'circle')))
     const cleanup = writeBatch(deleting)

@@ -32,7 +32,7 @@ A store offer records its bank, card type and variant where relevant, instant di
 
 | Path | Phase and requirements | Fields and small example |
 | --- | --- | --- |
-| `invites/{token}` | P2 R10 | inviter = U1, expiresAt = 24 Dec 12:00, state = open, acceptedBy = empty. One random link, one acceptance. |
+| `invites/{token}` | P2 R10 | An open link stores the inviter, display name, photo URL and server creation time. It expires after 48 hours. Acceptance or refusal replaces the whole document with its final state so the code stays spent and carries no identity. |
 | `pairs/{pair}` | P2 R10–R14 | members = [U1,U2], state = connected, marks = [Friend,Family], blockedBy = [false,false], generation = 3. Each position belongs to that member. Use one canonical ordered pair key, with unambiguous separators for supported IDs. A block overrides connection status. |
 | `settings/{uid}` | P2 R14 | passThrough = false, changedAt = 09:00, outgoingDigests = [U2 → value A]. One switch for all routes through that person. Only a switch change resets changedAt. |
 | `users/{buyer}/ready/{friend}` | P2 R15–R17 | friendName = Rahul, updatedAt = 10:00, cards = [SBI credit L1, HDFC credit L2, Axis credit L3], discounts = [D4, Family, ₹2,000 cap, direct only]. See entry fields below. |

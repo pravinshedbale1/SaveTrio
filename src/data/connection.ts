@@ -12,7 +12,7 @@ export function pairKey(uid: string, other: string) {
 export async function issueLink(db: Firestore, inviter: string, displayName: string, photoURL: string) {
   const token = crypto.randomUUID()
   await setDoc(doc(db, 'invites', token), {
-    inviter, displayName, photoURL, createdAt: serverTimestamp(), state: 'open', acceptedBy: '',
+    inviter, displayName, photoURL, createdAt: serverTimestamp(), state: 'open',
   })
   return token
 }
@@ -25,7 +25,7 @@ export function respond(db: Firestore, uid: string, token: string, accept: boole
       throw new Error('This link is unavailable.')
     }
     if (!accept) {
-      transaction.update(link, { state: 'declined', acceptedBy: '' })
+      transaction.set(link, { state: 'declined' })
       return
     }
     const other = invitation.inviter
@@ -35,7 +35,7 @@ export function respond(db: Firestore, uid: string, token: string, accept: boole
     if (previous?.blockedBy.includes(true)) throw new Error('This link is unavailable.')
     const generation = (previous?.generation ?? 0) + 1
     const profile = (await transaction.get(doc(db, 'users', uid))).data()!
-    transaction.update(link, { state: 'accepted', acceptedBy: uid })
+    transaction.set(link, { state: 'accepted' })
     transaction.set(pair, {
       members: [uid, other].sort(), state: 'connected', blockedBy: [false, false], generation, token,
     })

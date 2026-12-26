@@ -140,23 +140,23 @@ service cloud.firestore {
     match /invites/{token} {
       allow create: if request.auth != null && active(request.auth.uid)
         && token.matches('[A-Za-z0-9_-]{20,64}')
-        && fields(request.resource.data, ['inviter','displayName','photoURL','createdAt','state','acceptedBy'])
+        && fields(request.resource.data, ['inviter','displayName','photoURL','createdAt','state'])
         && isOwner(request.resource.data.inviter)
         && request.resource.data.displayName == nameOf(request.auth.uid)
         && request.resource.data.photoURL == safePicture()
         && request.resource.data.createdAt == request.time
-        && request.resource.data.state == 'open' && request.resource.data.acceptedBy == '';
-      allow get: if isOwner(resource.data.inviter)
+        && request.resource.data.state == 'open';
+      allow get: if isOwner(resource.data.get('inviter', ''))
         || (request.auth != null && validLink(resource.data)
           && unblocked(request.auth.uid, resource.data.inviter));
-      allow list: if isOwner(resource.data.inviter) || isOwner(resource.data.acceptedBy);
+      allow list: if isOwner(resource.data.inviter);
       allow update: if (isOwner(resource.data.inviter) || isOwner(resource.data.acceptedBy))
         && deletingAccount() && request.resource.data == {'state': 'retired'};
+      // Consume the link in the same transaction as the pair. Keep no identity on it.
       allow update: if request.auth != null && validLink(resource.data)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','acceptedBy'])
-        && ((request.resource.data.state == 'declined' && request.resource.data.acceptedBy == ''
-            && unblocked(request.auth.uid, resource.data.inviter))
-          || (request.resource.data.state == 'accepted' && isOwner(request.resource.data.acceptedBy)
+        && unblocked(request.auth.uid, resource.data.inviter)
+        && (request.resource.data == {'state': 'declined'}
+          || (request.resource.data == {'state': 'accepted'}
             && getAfter(pairPath(request.auth.uid, resource.data.inviter)).data.token == token
             && getAfter(pairPath(request.auth.uid, resource.data.inviter)).data.state == 'connected'));
     }
@@ -169,8 +169,7 @@ service cloud.firestore {
       return pair.state == 'connected' && pair.blockedBy == [false,false]
         && get(path).data.state == 'open'
         && getAfter(path).data.state == 'accepted'
-        && getAfter(path).data.inviter == other
-        && isOwner(getAfter(path).data.acceptedBy)
+        && get(path).data.inviter == other
         && getAfter(readyPath(a,b)).data.generation == pair.generation
         && getAfter(readyPath(b,a)).data.generation == pair.generation;
     }
@@ -229,7 +228,7 @@ service cloud.firestore {
           && fields(data, ['displayName','photoURL','generation'])
           && data.displayName == nameOf(other)
           && data.photoURL == (isOwner(other) ? safePicture()
-            : getAfter(/databases/$(database)/documents/invites/$(pair.token)).data.photoURL);
+            : get(/databases/$(database)/documents/invites/$(pair.token)).data.photoURL);
       }
       allow read: if isOwner(uid);
       allow create: if (isOwner(uid) || isOwner(other)) && matchesPair(request.resource.data);
