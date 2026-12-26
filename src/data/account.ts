@@ -165,10 +165,18 @@ export const accountService: AccountService = {
     }
     await user.getIdToken(true)
     const profileRef = doc(db, 'users', user.uid)
-    await runTransaction(db, async transaction => {
+    const retired = await runTransaction(db, async transaction => {
       const profile = await transaction.get(profileRef)
-      if (profile.exists() && profile.data().state === 'active') transaction.update(profileRef, { state: 'deleting' })
+      if (!profile.exists()) {
+        const marker = await transaction.get(doc(db, 'retiredAccounts', user.uid))
+        if (marker.data()?.retired !== true) throw new Error('Could not verify account deletion.')
+        return true
+      }
+      if (profile.data().state === 'active') transaction.update(profileRef, { state: 'deleting' })
+      return false
     })
+    // A previous attempt may have finished Firestore cleanup before Auth failed.
+    if (retired) return deleteUser(user)
     // Marking deleting prevents other signed-in sessions from adding new entries.
     await clearCircle(user.uid)
     for (const path of ['shared', 'marks', 'cards', 'discounts']) {

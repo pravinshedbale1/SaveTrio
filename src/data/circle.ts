@@ -1,6 +1,6 @@
 import {
   collection, deleteDoc, doc, getDocFromServer, getDocsFromServer, onSnapshot, query,
-  runTransaction, setDoc, where, writeBatch, type DocumentData,
+  runTransaction, serverTimestamp, setDoc, where, writeBatch, type DocumentData,
 } from 'firebase/firestore'
 import { getFirebase } from './firebase'
 import { inviteRef, issueLink, pairKey, respond } from './connection'
@@ -101,7 +101,10 @@ export async function disconnect(uid: string, peer: string, action: 'remove' | '
     const pair = (await transaction.get(ref)).data()!
     const blockedBy = [...pair.blockedBy]
     blockedBy[pair.members.indexOf(uid)] = action === 'block'
-    transaction.update(ref, { blockedBy, state: 'removed', token: '', generation: pair.generation + 1 })
+    transaction.update(ref, {
+      blockedBy, state: 'removed', token: '', generation: pair.generation + 1,
+      removedAt: pair.state === 'connected' ? serverTimestamp() : pair.removedAt,
+    })
     transaction.delete(doc(db, 'users', uid, 'ready', peer))
     transaction.delete(doc(db, 'users', peer, 'ready', uid))
     transaction.delete(doc(db, 'users', uid, 'marks', peer))

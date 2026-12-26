@@ -184,7 +184,9 @@ service cloud.firestore {
         && pair.blockedBy is list && pair.blockedBy.size() == 2
         && pair.blockedBy[mine] is bool
         && pair.blockedBy[theirs] == resource.data.blockedBy[theirs]
-        && (resource.data.state == 'connected' || pair.blockedBy != resource.data.blockedBy)
+        && (resource.data.state == 'connected'
+          ? pair.removedAt == request.time
+          : pair.blockedBy != resource.data.blockedBy && pair.removedAt == resource.data.removedAt)
         && !existsAfter(readyPath(a,b)) && !existsAfter(readyPath(b,a));
     }
 
@@ -206,11 +208,13 @@ service cloud.firestore {
         && request.resource.data.generation is int && request.resource.data.generation == 1
         && acceptedPair(request.resource.data);
       allow update: if request.auth != null && request.auth.uid in resource.data.members
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','generation','token','blockedBy'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['state','generation','token','blockedBy','removedAt'])
         && request.resource.data.generation is int
         && request.resource.data.generation == resource.data.generation + 1
         && (disconnected(request.resource.data)
           || (resource.data.state == 'removed' && resource.data.blockedBy == [false,false]
+            && !('removedAt' in request.resource.data)
+            && get(/databases/$(database)/documents/invites/$(request.resource.data.token)).data.createdAt > resource.data.removedAt
             && acceptedPair(request.resource.data)));
       allow delete: if request.auth != null && request.auth.uid in resource.data.members
         && deletingAccount()

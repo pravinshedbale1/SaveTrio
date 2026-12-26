@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterAll, describe, expect, it } from 'vitest'
 import { applyActionCode, confirmPasswordReset, GoogleAuthProvider, signInWithCredential } from 'firebase/auth'
-import { collection, doc, getDocFromServer, getDocsFromServer, terminate } from 'firebase/firestore'
+import { collection, doc, getDocFromServer, getDocsFromServer, terminate, updateDoc, writeBatch } from 'firebase/firestore'
 import { deleteApp } from 'firebase/app'
 import { getFirebase } from '../src/data/firebase'
 import { accountService as service } from '../src/data/account'
@@ -99,6 +99,22 @@ describe('auth and private wallet with real emulator SDK calls', () => {
       expect(result.documents ?? []).toHaveLength(0)
     }
   }, 30_000)
+
+  it('retries Auth deletion when the profile was already retired', async () => {
+    const email = 'retired-retry@example.com'
+    await service.register('Retry Example', email, password)
+    await service.profile(account())
+    const uid = account().uid
+    const profile = doc(db, 'users', uid)
+    await updateDoc(profile, { state: 'deleting' })
+    const batch = writeBatch(db)
+    batch.set(doc(db, 'retiredAccounts', uid), { retired: true })
+    batch.delete(profile)
+    await batch.commit()
+    await service.deleteAccount(password)
+    expect(auth.currentUser).toBeNull()
+    await expect(service.login(email, password)).rejects.toThrow()
+  })
 
   it('creates a Google-only profile and preserves it when signing in again', async () => {
     const google = GoogleAuthProvider.credential(JSON.stringify({ sub: 'fictional-google-only', email: 'google@example.com', email_verified: true, name: 'Google Example' }))
