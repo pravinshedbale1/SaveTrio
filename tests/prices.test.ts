@@ -113,3 +113,13 @@ it('keeps single offers and other stores when only the pair exceeds the price', 
   ])
   expect(() => compare('Oak', [{ ...shop, price: '5000' }], [card], [], today)).toThrow(/cashback/)
 })
+
+it('takes ₹4,000 off a ₹70,000 phone immediately on an eligible credit card', () => {
+  const instant = { ...offer, unit: 'rupees', value: '4000', cap: '0' }
+  const phone = { ...store, price: '70000', delivery: '0' }
+  expect(run(instant, [], [card], phone).options[0]).toMatchObject({
+    pay: 6600000,
+    later: 0,
+    final: 6600000,
+  })
+})
