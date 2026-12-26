@@ -6,6 +6,7 @@ import { errorMessage } from './lib/messages'
 import { Login } from './pages/Login'
 import { Wallet } from './pages/Wallet'
 import { Purchase } from "./pages/Purchase"
+import { Admin } from './pages/Admin'
 import { Account } from './pages/Account'
 
 function SignedIn({ account, service }: { account: UserAccount; service: AccountService }) {
@@ -24,10 +25,20 @@ function SignedIn({ account, service }: { account: UserAccount; service: Account
     return () => window.removeEventListener('focus', refresh)
   }, [account.verified, service])
 
+  const [admin, setAdmin] = useState<boolean>()
+  const eligible = account.verified && profile?.state === 'active'
+  useEffect(() => {
+    if (eligible) return service.watchAdmin(account.uid, setAdmin)
+  }, [eligible, account.uid, service])
+
   if (!profile) return <div className="empty">{error ? <><p role="alert">{error}</p><button className="secondary" onClick={() => { setError(''); setRetry(n => n + 1) }}>Retry</button><button className="text-link" onClick={() => void service.logout()}>Log out</button></> : <p role="status">Loading your profile…</p>}</div>
   const profilePage = <Account service={service} account={account} profile={profile} onDeletionError={async () => setProfile(await service.profile(account))} />
   if (profile.state === 'deleting') return profilePage
-  return <Routes>
+  return <>
+    {eligible && admin && <Link className="text-link inline-block mb-4" to="/admin">Admin</Link>}
+    <Routes>
+    <Route path="/admin" element={eligible && admin === undefined ? <p role="status">Checking access…</p>
+      : eligible && admin ? <Admin service={service} /> : <Navigate to="/" replace />} />
     <Route path="/" element={<Wallet service={service} uid={account.uid} name={profile.displayName} />} />
     <Route path="/cards" element={<Wallet key="cards" service={service} uid={account.uid} name={profile.displayName} />} />
     <Route path="/discounts" element={<Wallet key="discounts" service={service} uid={account.uid} name={profile.displayName} initialTab="discounts" />} />
@@ -35,7 +46,7 @@ function SignedIn({ account, service }: { account: UserAccount; service: Account
     <Route path="/results" element={<Purchase service={service} uid={account.uid} />} />
     <Route path="/account" element={profilePage} />
     <Route path="*" element={<Navigate to="/" replace />} />
-  </Routes>
+  </Routes></>
 }
 
 export default function App({ service = accountService, showEmail = import.meta.env.VITE_SHOW_EMAIL_PASSWORD !== 'false' }: { service?: AccountService; showEmail?: boolean }) {

@@ -13,6 +13,7 @@ Record one row and one detailed entry for every completed step. Use the actual m
 | 7. Live Firebase setup | Ship | GPT-6.2 Sol, Medium | Firebase CLI, authenticated API verification, browser smoke test | [Firebase project](https://console.firebase.google.com/project/savetrio-hackathon/overview) |
 | 8. GitHub Pages deployment | Ship, Automate | GPT-6.2 Sol, Medium | GitHub Actions, GitHub CLI, production browser test | [Live site](https://pravinshedbale1.github.io/SaveTrio/), [CI and deployments](https://github.com/pravinshedbale1/SaveTrio/actions/workflows/ci.yml) |
 | 7. Price calculation and result | Build | GPT-6.2 Sol, High | Tests first and the model test in worktrees | [PR #6](https://github.com/pravinshedbale1/SaveTrio/pull/6) |
+| R9a. Admin settings and card names | Build, Test, Review | Exact model and level unavailable | Security reviewer, Firebase emulators and Playwright | [Admin tests](tests/browser/wallet.spec.ts), [rules tests](tests/firestore.rules.test.ts) |
 
 The model and reasoning level for all four steps were verified from the local Codex session metadata. The hackathon stages are Understand, Plan, Build, Test, Review, Document, Ship and Automate. Add evidence as each stage is performed.
 
@@ -153,3 +154,21 @@ The model and reasoning level for all four steps were verified from the local Co
 - Stage and capability — Codex review follow-up with GitHub CLI and Vitest. GPT-6.2 Sol, High. The price boundary needed a regression test across stores.
 - Failure and change — Excess cashback in a combined option stopped all comparisons. Skip only that pair and keep validation for invalid standalone offers.
 - Result and proof — Reproduced the failure first. All 25 tests passed after the fix, including the [multiple-store case](tests/prices.test.ts).
+
+### Phase 1 · Admin-controlled card names (R3, R5, R9) · Local verification
+
+- **Stage** — Build and test. Exact model and level unavailable. The access checks needed review because a retired name could prevent someone from pausing a card.
+- **Codex capability** — Tests first, security review, Firebase emulators and Playwright.
+- **Result** — 27 feature tests, 9 emulator tests and 4 browser tests passed. Lint and build passed with a bundle size warning from Vite.
+- **What went wrong** — The original free-text field failed the dropdown test. The initial edit guard blocked privacy reductions on retired cards. The browser test server also encountered an existing Vite development lock.
+- **What changed** — Both forms use the same list. Firestore rejects unapproved names and client edits to the list. Owners can still pause a retired card or lower its visibility. The browser tests ran on a separate port using a temporary test configuration.
+- **Proof** — [Permission checks](tests/firestore.rules.test.ts), [wallet tests](tests/app.test.tsx), [browser tests](tests/browser/wallet.spec.ts).
+
+### Phase 1 · Application administrator (R1–R3, R5, R9, R9a) · Local verification
+
+- **Stage** — Build and test. Exact model and reasoning level unavailable. The administrator can affect every new registration, so the profile gate needed direct database tests.
+- **Codex capability** — Tests first, security reviewer, Firebase emulators and phone browser automation.
+- **Result** — All 31 feature tests, 10 emulator tests and 5 browser tests passed. Lint and build passed with a bundle size warning. Tested the admin screen at 360 and 390 pixels. Live role assignment and deployment are pending.
+- **What went wrong** — The initial app lacked admin routes and registration controls. Security review found malformed list entries could appear as misleading names. The first phone test looked up a user through an unavailable emulator endpoint.
+- **What changed** — Added verified, operator-appointed roles, validated the list before editing, guarded new profile creation and tested concurrent settings edits. The phone test now uses a fictional local profile to exercise appointment and removal. Running both suites together exposed a leftover single-name list. The rules suite now removes its settings before the next suite starts.
+- **Proof** — [Permission tests](tests/firestore.rules.test.ts), [admin phone flow](tests/browser/wallet.spec.ts), [setup instructions](docs/decisions.md).

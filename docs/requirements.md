@@ -148,6 +148,7 @@ Every requirement has one number. “Existing” means a common feature or appro
 - **Existing or new** — Existing (SaveSage and historical benny).
 - **It's done when...**
   - A user can add both a credit card and a debit card, edit them and delete them.
+  - Choose a card name from the administrator’s list when adding or editing a card. Use the same list for purchase offers. Choose “Any card” only when the offer covers every variant of the selected bank and type.
   - Card records contain the required names and type. They never contain card numbers, CVVs, expiry dates, PINs or OTPs.
   - All newly added cards have “Nobody” visibility, including cards added before phase 2 is completed.
 
@@ -229,6 +230,17 @@ Every requirement has one number. “Existing” means a common feature or appro
 
 **End of phase 1:** One person can sign in, add cards and discounts, compare stores, and find the best option available to them.
 
+#### R9a — Application administrator
+
+An appointed administrator with a verified email can open Admin and change shared settings. The first two sections cover cards and registrations.
+
+- Maintain one list of approved card names for the wallet and purchase offers. Changes apply to open forms. Retired names stay on existing cards until their owners change them or delete the card.
+- Pause or reopen new app profiles for both Google and email registration. Existing users retain access. Display the pause on the login screen.
+- Only the project owner or a trusted operator with console access can appoint and revoke administrators. A user cannot grant themselves a role. Private account and wallet access stays owner-only.
+- Reject conflicting saves and report errors. Test both allowed and denied database actions, including after role removal.
+- Add future admin sections as their requirements are approved. Each section needs defined permissions, validation and tests.
+
+
 | Requirement number | Name | Phase | Existing or new | Status |
 | --- | --- | --- | --- | --- |
 | R1 | Google sign-in | 1 | Existing | Emulator verified; live provider and popup verified; owner sign-in pending |
@@ -240,6 +252,7 @@ Every requirement has one number. “Existing” means a common feature or appro
 | R7 | Results page | 1 | Existing, with new confidence labels | Ranked breakdown verified locally. Checkout confirmation pending |
 | R8 | Delete my data | 1 | Existing | Current records and login deletion verified locally; purchase cleanup pending |
 | R9 | App foundations and privacy | 1 | Existing | Private wallet and responsive phone, tablet and desktop layouts verified locally; live Spark project and rules verified; owner data test pending |
+| R9a | Application administrator | 1 | New | Card names and registration controls tested locally. Live setup pending |
 
 ### Phase 2 — My circle and three levels
 

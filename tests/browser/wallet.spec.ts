@@ -26,7 +26,7 @@ test('phone wallet persists, edits, pauses, resumes and deletes data', async ({ 
   for (const [name, type] of [['Rewards', 'credit'], ['Basic', 'debit']]) {
     await page.getByRole('button', { name: '+ Add card' }).click()
     await page.getByLabel('Bank name').fill('Example Bank')
-    await page.getByLabel('Card name').fill(name)
+    await page.getByLabel('Card name').selectOption(name)
     await page.getByLabel('Card type').selectOption(type)
     await expect(page.getByLabel('Who can see it')).toHaveValue('0')
     await fitsViewport(page)
@@ -174,7 +174,7 @@ test('login, wallet, editor and profile adapt to phone, tablet and desktop width
   for (const name of ['Rewards', 'Basic']) {
     await page.getByRole('button', { name: '+ Add card' }).click()
     await page.getByLabel('Bank name').fill('Example Bank')
-    await page.getByLabel('Card name').fill(name)
+    await page.getByLabel('Card name').selectOption(name)
     const bank = await page.getByLabel('Bank name').boundingBox()
     const cardName = await page.getByLabel('Card name').boundingBox()
     expect(cardName!.x).toBeGreaterThan(bank!.x)
@@ -229,11 +229,14 @@ test('compare and edit an instant offer with cashback', async ({ page }) => {
   await page.getByRole('button', { name: 'Create account' }).click()
   await page.getByText('+ Add card').click()
   await page.getByLabel('Bank name').fill('River')
-  await page.getByLabel('Card name').fill('Blue')
+  await page.getByLabel('Card name').selectOption('Blue')
   await page.getByText('Save card', { exact:true }).click()
   await expect(page.getByRole('heading',{name:'River · Blue'})).toBeVisible()
   await page.getByText('New purchase').click()
   await page.getByText('Add offer').click()
+  const variant = page.getByRole('combobox', { name: 'Card name' })
+  await expect(variant).toHaveValue('')
+  await variant.selectOption('Blue')
   await page.getByText('Find options').click()
   await expect(page.getByRole('alert')).toContainText('Need more details')
   await fitsViewport(page)
@@ -261,4 +264,68 @@ test('compare and edit an instant offer with cashback', async ({ page }) => {
   await page.getByText('Find options').click()
   await expect(page.getByText('₹74,000')).toHaveCount(0)
   await expect(page.getByText('EMI offers are not supported now')).toBeVisible()
+})
+
+test('an appointed admin can change card names and pause registration on a phone', async ({ page, context, request }) => {
+  await context.route(/^https:\/\/(unpkg\.com|fonts\.googleapis\.com)\//, route => route.abort())
+  await page.goto('./')
+  const popupPromise = page.waitForEvent('popup')
+  await page.getByRole('button', { name: 'Continue with Google' }).click()
+  const popup = await popupPromise
+  await popup.getByRole('button', { name: 'Add new account' }).click()
+  const adminEmail = randomUUID() + '@example.com'
+  await popup.locator('#email-input').fill(adminEmail)
+  await popup.locator('#display-name-input').fill('Fictional Admin')
+  await popup.locator('#sign-in').click()
+  await expect(page.getByRole('heading', { name: 'Hi, Fictional Admin' })).toBeVisible()
+  const base = 'http://127.0.0.1:8080/v1/projects/demo-savetrio/databases/(default)/documents/'
+  const headers = { Authorization: 'Bearer owner' }
+  const profiles = await request.get(base + 'users', { headers })
+  const users = (await profiles.json()).documents as { name: string; fields: { displayName: { stringValue: string } } }[]
+  const uid = users.find(user => user.fields.displayName.stringValue === 'Fictional Admin')!.name.split('/').pop()
+  const role = base + 'admins/' + uid
+  const grant = await request.patch(role, { headers, data: { fields: { enabled: { booleanValue: true } } } })
+  expect(grant.ok()).toBe(true)
+  try {
+    await page.getByRole('link', { name: 'Admin', exact: true }).click()
+    await page.getByLabel('Approved card names').fill('Summit\nHarbor')
+    await page.getByLabel('Allow new registrations').uncheck()
+    await page.getByRole('button', { name: 'Save settings' }).click()
+    await expect(page.getByText('Settings saved.')).toBeVisible()
+    await fitsViewport(page)
+    await page.setViewportSize({ width: 390, height: 840 })
+    await fitsViewport(page)
+    const visitor = await context.browser()!.newPage({ baseURL: page.url().split('#')[0] })
+    try {
+      await visitor.goto('./#/register')
+      await expect(visitor.getByText(/registrations are paused/i)).toBeVisible()
+      await expect(visitor.getByLabel('Password', { exact: true })).toHaveCount(0)
+    } finally {
+      await visitor.close()
+    }
+    const concurrent = await request.patch(base + 'configuration/registration', {
+      headers, data: { fields: { open: { booleanValue: true } } },
+    })
+    expect(concurrent.ok()).toBe(true)
+    await page.getByLabel('Approved card names').fill('New offer')
+    await page.getByRole('button', { name: 'Save settings' }).click()
+    await expect(page.getByRole('alert')).toContainText('Another administrator')
+    await page.getByRole('button', { name: 'Reload settings' }).click()
+    await expect(page.getByLabel('Allow new registrations')).toBeChecked()
+    await page.getByLabel('Allow new registrations').uncheck()
+    await page.getByRole('button', { name: 'Save settings' }).click()
+    await expect(page.getByText('Settings saved.')).toBeVisible()
+    await page.reload()
+    await expect(page.getByLabel('Approved card names')).toHaveValue('Summit\nHarbor')
+    await expect(page.getByLabel('Allow new registrations')).not.toBeChecked()
+    await page.getByRole('link', { name: /Savetrio/ }).click()
+    await page.getByRole('button', { name: '+ Add card' }).click()
+    await expect(page.getByLabel('Card name').locator('option')).toHaveText(['Choose a card', 'Summit', 'Harbor'])
+    await request.delete(role, { headers })
+    await expect(page.getByRole('link', { name: 'Admin', exact: true })).toHaveCount(0)
+  } finally {
+    for (const path of ['configuration/registration', 'configuration/cardNames', 'admins/' + uid]) {
+      await request.delete(base + path, { headers })
+    }
+  }
 })

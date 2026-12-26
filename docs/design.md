@@ -16,6 +16,9 @@ Firebase Authentication owns sign-in, email and password handling. Firestore hol
 
 | Path | Phase and requirements | Fields and small example |
 | --- | --- | --- |
+| `admins/{uid}` | P1 R9a | An operator sets enabled to true for a verified administrator. Only the active owner can get their own role. Deny client writes and listing. |
+| `configuration/cardNames` | P1 R3, R5, R9a | The names array contains approved card products. Active members can read it. Only verified, active administrators can update it. |
+| `configuration/registration` | P1 R1, R2, R9a | The public open flag defaults to true when absent. Only verified, active administrators can write it. Enforce it when creating every profile. |
 | `users/{uid}` | P1 R1–R2, R8–R9 | displayName = Mira, state = active, cleanupStep = empty, createdAt = 23 Dec 09:00. State can move to deleting. |
 | `users/{uid}/cards/{code}` | P1 R3, P2 R13 | bank = HDFC, name = Millennia, type = credit, maxLevel = 0, paused = false, version = 1. The random document code is C7. |
 | `users/{uid}/discounts/{code}` | P1 R4, P2 R17 | kind = company, brand = Example Store, percent = 10, amount = empty, cap = ₹2,000, endsAt = 31 Dec 23:59, audience = Family, stillEmployed = true, together = Yes, version = 2. Code D4. |
@@ -207,7 +210,7 @@ An add including comparison values costs 16,403 writes. A removal costs 8,402 wr
 
 | Phase | Requirements | Collections introduced | Screens introduced |
 | --- | --- | --- | --- |
-| 1 · Works alone | R1–R9 | users, cards, discounts, purchases | Sign-in, registration, home, cards, discounts, purchase, results, account |
+| 1 · Works alone | R1–R9a | users, cards, discounts, purchases, admins, configuration | Sign-in, registration, home, cards, discounts, purchase, results, account |
 | 2 · Circle | R10–R17 | invites, pairs, settings, ready, sources, routes | Circle, invitation, connection, card visibility, circle settings, helper results |
 | 3 · Ask and agree | R18–R25 | outbox, alerts, bindings, asks, checks, responses, names, agreements, orders | Ask, inbox, sent requests, details, alerts, agreement, safety, tracking |
 | 4 · Judges | R26–R31 | Fictional data in memory | Demo start and role controls, reused screens |
@@ -228,6 +231,7 @@ Every route goes after the deployed project path. For example, `https://my-usern
 | 1 | Discounts · `#/discounts` | Brand, amount, cap, validity, employment, audience and combination choice |
 | 1 | Purchase · `#/purchase` | Product, stores, delivery and offer conditions, with validation |
 | 1 | Results · `#/results` | Cheapest first, pay now, cashback later, calculation, confidence and edit action |
+| 1 | Admin · `#/admin` | Manage approved card names and allow or pause new app registrations. |
 | 1 | Account · `#/account` | Sign out, confirm deletion, cleanup progress and retry |
 | 2 | Circle · `#/circle` | Direct people, invite link, empty-circle guidance and personal savings |
 | 2 | Invitation · `#/invite/{token}` | Sign in if needed, inviter, accept or decline, expired or used link |

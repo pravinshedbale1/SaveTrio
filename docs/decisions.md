@@ -41,3 +41,13 @@ Each row compares two options. The choice applies to the design. Live features s
 Keep the draft in memory while editing and comparing. Match wallet brands, stores, banks and named variants exactly after trimming and ignoring case. A missing card shows a conditional option. Only a matching personal card contributes later cashback to the buyer. Enter an additional fixed cashback amount only when the same instant offer includes it.
 
 Apply company savings first. Round each percentage to the nearest paisa, with half a paisa rounded up. Check the card minimum on the remaining merchandise price and add delivery once. Use the local calendar through the last valid day. Enter zero explicitly for free delivery, no minimum or no cap. Exclude EMI offers.
+
+### Application administration (R1–R3, R5, R9, R9a)
+
+1. The designated administrator signs in with a verified email and creates an active app profile. The project owner checks the account in Firebase Authentication and copies its UID.
+2. In the Firebase console, the owner creates `admins/{uid}` with the Boolean field `enabled` set to true. Set it to false or remove the document to revoke the role. Remove the grant before retiring the administrator’s account.
+3. The administrator opens **Admin** in the app. Enter one product name per line, review the registration choice and select **Save settings**. The two settings save together in a transaction. If someone else has changed either value, reload and review before saving again.
+4. The first edit replaces the starter list. A blank list prevents new cards. Owners can pause retired cards, reduce visibility, choose a replacement name or delete the card. The same list applies to all banks. The offer option “Any card” covers every variant of the chosen bank and type.
+5. Registration starts open. Pausing registration blocks new app profiles. Email registration also checks before creating a Firebase identity. Google authentication can establish a Firebase identity before the profile check. A person without a profile can sign in again after registration reopens.
+
+Deploy the tested rules before releasing the screens. Keep role assignment outside the web app. For each additional setting, document the permitted readers, writers, default, enforcement point and tests. Keep private wallets and credentials outside admin settings.

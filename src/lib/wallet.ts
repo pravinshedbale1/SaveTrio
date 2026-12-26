@@ -74,3 +74,13 @@ export function discountStatus(discount: Discount, date = today()) {
   const due = [next.getFullYear(), String(next.getMonth() + 1).padStart(2, '0'), String(Math.min(day, lastDay)).padStart(2, '0')].join('-')
   return discount.kind === 'company' && date >= due ? 'Please check your employment again' : 'Active'
 }
+
+export function approvedNames(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length > 500 || value.some(name =>
+    typeof name !== 'string' || !name || name.trim() !== name || name.length > 100 ||
+    /[\r\n]/.test(name) || hasLongNumber(name)
+  ) || new Set(value.map(name => name.toLowerCase())).size !== value.length) {
+    throw new Error('Check the approved card names. Use up to 500 unique product names, one per line.')
+  }
+  return value
+}

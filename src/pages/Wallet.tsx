@@ -5,11 +5,14 @@ import type { AccountService } from '../data/contracts'
 import { errorMessage } from '../lib/messages'
 import { discountStatus, hasLongNumber, newCard, newDiscount, privacyWarning, sensitiveWarning, toPaise, today, validateLabel, visibility, type Card, type Discount, type Saved } from '../lib/wallet'
 
+import { CardName } from '../components/CardName'
+import { useCardNames } from '../components/useCardNames'
+
 function newRecordId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2, '0')).join('')
 }
 
-function CardForm({ initial, save, cancel }: { initial: Card; save: (card: Card) => Promise<void>; cancel: () => void }) {
+function CardForm({ initial, names, save, cancel }: { initial: Card; names: string[]; save: (card: Card) => Promise<void>; cancel: () => void }) {
   const [card, setCard] = useState(initial)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -17,13 +20,20 @@ function CardForm({ initial, save, cancel }: { initial: Card; save: (card: Card)
     event.preventDefault()
     setBusy(true)
     setError('')
+    const reducingVisibility = card.name === initial.name && card.bank === initial.bank &&
+      card.type === initial.type && card.maxLevel < initial.maxLevel && (!initial.paused || card.paused)
+    if (!names.includes(card.name) && !reducingVisibility) {
+      setBusy(false)
+      setError('Choose an approved card name.')
+      return
+    }
     try { await save({ ...card, bank: validateLabel(card.bank), name: validateLabel(card.name) }) }
     catch (e) { setError(errorMessage(e)) }
     finally { setBusy(false) }
   }
   return <form className="entry-form form-stack" onSubmit={submit}>
     <Field label="Bank name"><input required placeholder="e.g. HDFC" value={card.bank} onChange={e => setCard({ ...card, bank: e.target.value })} /></Field>
-    <Field label="Card name"><input required placeholder="e.g. Millennia" value={card.name} onChange={e => setCard({ ...card, name: e.target.value })} /></Field>
+    <CardName names={names} value={card.name} change={name => setCard({ ...card, name })} />
     <Field label="Card type"><select value={card.type} onChange={e => setCard({ ...card, type: e.target.value as Card['type'] })}><option value="credit">Credit</option><option value="debit">Debit</option></select></Field>
     <Field label="Who can see it"><select value={card.maxLevel} onChange={e => setCard({ ...card, maxLevel: Number(e.target.value) as Card['maxLevel'] })}>
       {visibility.map((label, value) => <option key={value} value={value}>{label}</option>)}
@@ -85,6 +95,7 @@ function DiscountForm({ initial, save, cancel }: { initial: Discount; save: (dis
 export function Wallet({ service, uid, name, initialTab = 'cards' }: {
   service: AccountService; uid: string; name: string; initialTab?: 'cards' | 'discounts'
 }) {
+  const names = useCardNames(service)
   const [tab, setTab] = useState(initialTab)
   const [cards, setCards] = useState<Saved<Card>[] | null>(null)
   const [discounts, setDiscounts] = useState<Saved<Discount>[] | null>(null)
@@ -123,7 +134,7 @@ export function Wallet({ service, uid, name, initialTab = 'cards' }: {
       </div>
       <Message>{error}</Message>
       {error && <button className="text-link" onClick={() => { setError(''); setRetry(n => n + 1) }}>Retry loading</button>}
-      {editingCard && <CardForm initial={editingCard.value} cancel={() => setEditingCard(null)} save={async card => { await service.saveCard(uid, editingCard.id, card, editingCard.create); setEditingCard(null) }} />}
+      {editingCard && <CardForm names={names} initial={editingCard.value} cancel={() => setEditingCard(null)} save={async card => { await service.saveCard(uid, editingCard.id, card, editingCard.create); setEditingCard(null) }} />}
       {editingDiscount && <DiscountForm initial={editingDiscount.value} cancel={() => setEditingDiscount(null)} save={async discount => { await service.saveDiscount(uid, editingDiscount.id, discount, editingDiscount.create); setEditingDiscount(null) }} />}
       {!records && !error && <p role="status" className="empty">Loading your {tab}…</p>}
       {records?.length === 0 && !editing && <div className="empty"><strong>No {tab} yet</strong><p>Add your first {tab === 'cards' ? 'card' : 'discount'} to get started.</p></div>}
@@ -133,7 +144,7 @@ export function Wallet({ service, uid, name, initialTab = 'cards' }: {
           <div className="record-meta"><span>{visibility[card.maxLevel]}</span><span>{card.paused ? 'Paused' : 'Active'}</span></div>
           <div className="record-actions">
             <button disabled={editing || busy} onClick={() => setEditingCard({ id, value: card, create: false })}>Edit</button>
-            <button disabled={editing || busy} onClick={() => void action(() => service.saveCard(uid, id, { ...card, paused: !card.paused }))}>{card.paused ? 'Resume' : 'Pause'}</button>
+            <button disabled={editing || busy || (card.paused && !names.includes(card.name))} onClick={() => void action(() => service.saveCard(uid, id, { ...card, paused: !card.paused }))}>{card.paused ? 'Resume' : 'Pause'}</button>
             <button className="danger-text" disabled={editing || busy} onClick={() => void action(() => service.remove(uid, 'cards', id))}>Delete</button>
           </div>
         </article>)}

@@ -5,12 +5,15 @@ import {
   signInWithPopup, signOut, updateProfile, type AuthCredential, type User,
 } from 'firebase/auth'
 import {
-  collection, doc, getDocsFromServer, limit, onSnapshot, query, runTransaction,
+  collection, doc, getDocFromServer, getDocsFromServer, limit, onSnapshot, query, runTransaction,
   serverTimestamp, writeBatch, type DocumentData,
 } from 'firebase/firestore'
 import { getFirebase } from './firebase'
 import type { Account, AccountService, Profile } from './contracts'
-import { validateLabel, type Card, type Discount, type Saved } from '../lib/wallet'
+import { approvedNames, validateLabel, type Card, type Discount, type Saved } from '../lib/wallet'
+
+const starterNames = ['Basic', 'Blue', 'Classic', 'Gold', 'Millennia', 'Platinum', 'Rewards']
+const registrationPaused = { code: 'app/registration-paused' }
 
 let registering: Promise<void> | undefined
 let pendingGoogle: { email: string; credential: AuthCredential } | undefined
@@ -43,6 +46,8 @@ async function ensureProfile(account: Account): Promise<Profile> {
     const retired = await transaction.get(doc(db, 'retiredAccounts', account.uid))
     if (retired.exists()) return { displayName: account.name, state: 'deleting' }
     if (snapshot.exists()) return snapshot.data() as Profile
+    const policy = await transaction.get(doc(db, 'configuration', 'registration'))
+    if (policy.exists() && policy.get('open') !== true) throw registrationPaused
     // Google display names are external input. Do not save unsafe names.
     let displayName = 'Savetrio user'
     try { displayName = validateLabel(account.name) } catch { /* Use a safe default. */ }
@@ -136,6 +141,8 @@ export const accountService: AccountService = {
     pendingGoogle = undefined
     const displayName = validateLabel(name)
     registering = (async () => {
+      const policy = await getDocFromServer(doc(getFirebase().db, 'configuration', 'registration'))
+      if (policy.exists() && policy.get('open') !== true) throw registrationPaused
       const { user } = await createUserWithEmailAndPassword(getFirebase().auth, email, password)
       await updateProfile(user, { displayName })
       // If sending fails, the account remains usable and the profile offers resend.
@@ -187,6 +194,46 @@ export const accountService: AccountService = {
     })
     await deleteUser(user)
   },
+  watchAdmin: (uid, change) => onSnapshot(doc(getFirebase().db, 'admins', uid),
+    { includeMetadataChanges: true }, snapshot => {
+      change(!snapshot.metadata.fromCache && snapshot.get('enabled') === true)
+    }, () => change(false)),
+  watchRegistration: change => onSnapshot(doc(getFirebase().db, 'configuration', 'registration'),
+    { includeMetadataChanges: true }, snapshot => {
+      if (!snapshot.metadata.fromCache) change(!snapshot.exists() || snapshot.get('open') === true)
+    }, () => change(false)),
+  async loadSettings() {
+    const { db } = getFirebase()
+    const [catalog, policy] = await Promise.all([
+      getDocFromServer(doc(db, 'configuration', 'cardNames')),
+      getDocFromServer(doc(db, 'configuration', 'registration')),
+    ])
+    return { names: catalog.exists() ? approvedNames(catalog.get('names')) : starterNames,
+      open: !policy.exists() || policy.get('open') === true }
+  },
+  async saveSettings(original, next) {
+    const { db } = getFirebase()
+    const catalog = doc(db, 'configuration', 'cardNames')
+    const policy = doc(db, 'configuration', 'registration')
+    await runTransaction(db, async transaction => {
+      const current = await transaction.get(catalog)
+      const registration = await transaction.get(policy)
+      const names = current.exists() ? current.get('names') : starterNames
+      const open = !registration.exists() || registration.get('open') === true
+      if (JSON.stringify(names) !== JSON.stringify(original.names) || open !== original.open) {
+        throw { code: 'app/settings-changed' }
+      }
+      if (JSON.stringify(names) !== JSON.stringify(next.names)) transaction.set(catalog, { names: next.names })
+      if (open !== next.open) transaction.set(policy, { open: next.open })
+    })
+  },
+  watchCardNames: onData => onSnapshot(doc(getFirebase().db, 'configuration', 'cardNames'),
+    { includeMetadataChanges: true }, snapshot => {
+      if (snapshot.metadata.fromCache) return
+      const names = snapshot.exists() ? snapshot.get('names') : starterNames
+      try { onData(approvedNames(names)) }
+      catch { onData([]) }
+    }, () => onData([])),
   watchCards: (uid, onData, onError) => watch<Card>(uid, 'cards', onData, onError),
   watchDiscounts: (uid, onData, onError) => watch<Discount>(uid, 'discounts', onData, onError),
   async saveCard(uid, id, card, create = false) { return save(uid, 'cards', id, { ...card, bank: validateLabel(card.bank), name: validateLabel(card.name) }, create) },
