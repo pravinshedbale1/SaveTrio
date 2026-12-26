@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom"
 import { useEffect, useState, type FormEvent } from 'react'
 import { Field, Message } from '../components/Fields'
 import type { AccountService } from '../data/contracts'
@@ -109,6 +110,7 @@ export function Wallet({ service, uid, name, initialTab = 'cards' }: {
   return <div className="wallet-layout">
     <aside className="wallet-sidebar">
       <div className="wallet-heading"><p className="eyebrow">Your private wallet</p><h1>Hi, {name}</h1><p>Manage the cards and discounts you can use.</p></div>
+      <Link className="primary mt-4" to="/purchase">New purchase</Link>
       <div className="summary"><div><span>My cards</span><strong>{cards?.length ?? '–'}</strong></div><div><span>My discounts</span><strong>{discounts?.length ?? '–'}</strong></div></div>
       <div className="tabs" aria-label="Wallet sections">
         <button disabled={editing || busy} aria-pressed={tab === 'cards'} onClick={() => setTab('cards')}>My cards</button>

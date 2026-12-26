@@ -12,6 +12,7 @@ Record one row and one detailed entry for every completed step. Use the actual m
 | 6. Login and private wallet | Build, Test, Review | GPT-6.2 Sol, Medium | Firebase Emulator Suite, Playwright, security reviewer | [PR #3](https://github.com/pravinshedbale1/SaveTrio/pull/3) |
 | 7. Live Firebase setup | Ship | GPT-6.2 Sol, Medium | Firebase CLI, authenticated API verification, browser smoke test | [Firebase project](https://console.firebase.google.com/project/savetrio-hackathon/overview) |
 | 8. GitHub Pages deployment | Ship, Automate | GPT-6.2 Sol, Medium | GitHub Actions, GitHub CLI, production browser test | [Live site](https://pravinshedbale1.github.io/SaveTrio/), [CI and deployments](https://github.com/pravinshedbale1/SaveTrio/actions/workflows/ci.yml) |
+| 7. Price calculation and result | Build | GPT-6.2 Sol, High | Tests first and the model test in worktrees | [PR #6](https://github.com/pravinshedbale1/SaveTrio/pull/6) |
 
 The model and reasoning level for all four steps were verified from the local Codex session metadata. The hackathon stages are Understand, Plan, Build, Test, Review, Document, Ship and Automate. Add evidence as each stage is performed.
 
@@ -126,3 +127,29 @@ The model and reasoning level for all four steps were verified from the local Co
 - **What went wrong** — The site had no Pages publishing source, so the real Firebase backend was available only through the local preview. The first attempt to merge the prerequisite PR used an abbreviated commit ID, which GitHub rejected. The security reviewer identified a future risk of older commits deploying after newer commits if CI finished out of order.
 - **What I changed or rejected** — Merged the tested live Firebase and responsive layout PR using its full commit ID, enabled the Pages workflow, cancelled superseded CI runs on the same branch and kept the Firebase settings out of source control. The owner requested the Phase 1 website early. The fictional demo and purchase comparison stay in their planned phases, and test accounts remain in the emulator.
 - **Proof** — [Live site](https://pravinshedbale1.github.io/SaveTrio/), [GitHub Actions](https://github.com/pravinshedbale1/SaveTrio/actions/workflows/ci.yml), [GitHub Pages deployments](https://github.com/pravinshedbale1/SaveTrio/deployments), [PR #5](https://github.com/pravinshedbale1/SaveTrio/pull/5).
+
+## Step 7 — Price calculation and result
+
+- **Stage** — Build
+- **Model and level** — GPT-6.2 Sol, High
+- **Why this level** — Many offer rules can clash. A small mistake shows a wrong price.
+- **Codex capability** — Tests first, and the model test in worktrees.
+- **Result** — The results page ranks options by final cost. The ₹80,000 example showed ₹76,000 due now and ₹74,000 after cashback. The two approved discounts gave ₹71,000. Lint, all 25 tests and the production build passed. Vite warned about the 886.19 kB JavaScript bundle. Earlier checks passed all 8 emulator tests and 4 browser tests.
+- **What went wrong** — A combined offer with more cashback than the remaining price stopped the whole comparison. Browser navigation could also show an old total after an edit.
+- **What I changed or rejected** — I added a failing test across two stores, then skipped only the invalid pair. The card-only price of ₹4,000 and company-only price of ₹5,000 stayed visible alongside the other store. I cleared old totals when inputs or wallet data changed.
+- **Proof** — [PR #6](https://github.com/pravinshedbale1/SaveTrio/pull/6), [regression test](https://github.com/pravinshedbale1/SaveTrio/blob/537e041/tests/prices.test.ts), [phone test](https://github.com/pravinshedbale1/SaveTrio/blob/537e041/tests/browser/wallet.spec.ts).
+
+## Phase 1 · Purchase comparison (R4–R7)
+
+- Stage — Build and test. Model GPT-6.2 Sol, High. Boundary cases warranted a focused money review because a one-paisa error can change the order.
+- Codex capability — Test-first implementation, money_checker review, Playwright and local Firebase emulators.
+- Result — All 24 unit and screen tests, 8 emulator tests and 4 browser tests passed. Type checking, lint and build passed. The production bundle size warning remains.
+- What went wrong — The browser test tried to fill cashback before selecting the instant offer. A prohibited pair could also interrupt comparison, and history navigation could show an old result.
+- What changed — Select the timing first, skip forbidden pairs before calculation and clear stale results on edits and wallet changes. Purchase drafts last for the current comparison. Checkout confirmation is deferred.
+- Proof — [Calculator tests](https://github.com/pravinshedbale1/SaveTrio/blob/2808b73ec0f98be873e48a32996160d24d6dcda7/tests/prices.test.ts) and [phone test](https://github.com/pravinshedbale1/SaveTrio/blob/2808b73ec0f98be873e48a32996160d24d6dcda7/tests/browser/wallet.spec.ts).
+
+### Phase 1 · PR #6 review (R6–R7)
+
+- Stage and capability — Codex review follow-up with GitHub CLI and Vitest. GPT-6.2 Sol, High. The price boundary needed a regression test across stores.
+- Failure and change — Excess cashback in a combined option stopped all comparisons. Skip only that pair and keep validation for invalid standalone offers.
+- Result and proof — Reproduced the failure first. All 25 tests passed after the fix, including the [multiple-store case](tests/prices.test.ts).

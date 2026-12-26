@@ -7,7 +7,7 @@
     "doc": "docs"
   },
   "scripts": {
-    "test": "vitest run tests/app.test.tsx tests/wallet.test.ts",
+    "test": "vitest run tests/app.test.tsx tests/wallet.test.ts tests/prices.test.ts",
     "dev": "vite --host 0.0.0.0",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
