@@ -41,3 +41,7 @@ Each row compares two options. The choice applies to the design. Live features s
 Keep the draft in memory while editing and comparing. Match wallet brands, stores, banks and named variants exactly after trimming and ignoring case. A missing card shows a conditional option. Only a matching personal card contributes later cashback to the buyer. Enter an additional fixed cashback amount only when the same instant offer includes it.
 
 Apply company savings first. Round each percentage to the nearest paisa, with half a paisa rounded up. Check the card minimum on the remaining merchandise price and add delivery once. Use the local calendar through the last valid day. Enter zero explicitly for free delivery, no minimum or no cap. Exclude EMI offers.
+
+### Repeated project tasks
+
+Keep four small skills in .agents/skills so each checkout uses the same instructions. Offer examples belong in tests. Privacy and feature checks report findings. Only the evidence skill writes to EVIDENCE.md, using verified details.

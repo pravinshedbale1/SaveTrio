@@ -13,6 +13,7 @@ Record one row and one detailed entry for every completed step. Use the actual m
 | 7. Live Firebase setup | Ship | GPT-6.2 Sol, Medium | Firebase CLI, authenticated API verification, browser smoke test | [Firebase project](https://console.firebase.google.com/project/savetrio-hackathon/overview) |
 | 8. GitHub Pages deployment | Ship, Automate | GPT-6.2 Sol, Medium | GitHub Actions, GitHub CLI, production browser test | [Live site](https://pravinshedbale1.github.io/SaveTrio/), [CI and deployments](https://github.com/pravinshedbale1/SaveTrio/actions/workflows/ci.yml) |
 | 7. Price calculation and result | Build | GPT-6.2 Sol, High | Tests first and the model test in worktrees | [PR #6](https://github.com/pravinshedbale1/SaveTrio/pull/6) |
+| 8. Make four skills | Build | GPT-6.2 Sol, Medium | Skills with `$skill-creator` | [PR #8](https://github.com/pravinshedbale1/SaveTrio/pull/8) |
 
 The model and reasoning level for all four steps were verified from the local Codex session metadata. The hackathon stages are Understand, Plan, Build, Test, Review, Document, Ship and Automate. Add evidence as each stage is performed.
 
@@ -153,3 +154,14 @@ The model and reasoning level for all four steps were verified from the local Co
 - Stage and capability — Codex review follow-up with GitHub CLI and Vitest. GPT-6.2 Sol, High. The price boundary needed a regression test across stores.
 - Failure and change — Excess cashback in a combined option stopped all comparisons. Skip only that pair and keep validation for invalid standalone offers.
 - Result and proof — Reproduced the failure first. All 25 tests passed after the fix, including the [multiple-store case](tests/prices.test.ts).
+
+## Step 8 — Make four skills
+
+- Stage — Build
+- Model and level — GPT-6.2 Sol, Medium
+- Why this level — Skills are short, but the instructions must be clear.
+- Codex capability — Skills with `$skill-creator`
+- Result — All four skills passed validation and appeared in Codex. Lint, 27 feature tests, 8 emulator tests, type checks and the build passed. Vite warned about the bundle size.
+- What went wrong — The validator needed PyYAML. The evidence skill paused because the session model and level were unknown.
+- What I changed or rejected — I installed PyYAML in a temporary folder and ran validation again. I used the confirmed model and level instead of guessing from the project settings.
+- Proof — [PR #8](https://github.com/pravinshedbale1/SaveTrio/pull/8)
