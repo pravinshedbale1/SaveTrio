@@ -86,8 +86,12 @@ async function save(uid: string, path: 'cards' | 'discounts', id: string, value:
       if (Object.keys(stored).length === Object.keys(incoming).length
         && Object.keys(incoming).every(key => stored[key] === incoming[key])) return
       if (create || expectedVersion !== version) throw new Error('This entry changed. Close the form and try again.')
-      if (path === 'cards') transaction.delete(doc(db, 'users', uid, 'shared', id))
-      transaction.set(ref, { ...value, version: version + 1 })
+      if (path === 'cards') {
+        transaction.delete(doc(db, 'users', uid, 'shared', id))
+        transaction.update(ref, { maxLevel: value.maxLevel, paused: value.paused, version: version + 1 })
+      } else {
+        transaction.set(ref, { ...value, version: version + 1 })
+      }
     } else {
       if (!create) throw new Error('This entry was deleted. Close the form and try again.')
       transaction.set(ref, { ...value, version: 1 })

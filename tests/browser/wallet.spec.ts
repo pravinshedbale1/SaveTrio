@@ -1,5 +1,8 @@
+import { seedCatalog } from '../catalogFixture'
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
+
+test.beforeAll(async () => { await seedCatalog() })
 
 const email = 'browser-test-' + randomUUID() + '@example.com'
 const password = 'FictionalBrowser123!'
@@ -23,11 +26,12 @@ test('phone wallet persists, edits, pauses, resumes and deletes data', async ({ 
   await page.getByRole('link', { name: 'My profile' }).click()
   await expect(page.getByText('Email not verified')).toBeVisible()
   await page.getByRole('link', { name: 'Savetrio.' }).click()
-  for (const [name, type] of [['Rewards', 'credit'], ['Basic', 'debit']]) {
+  for (const name of ['Rewards', 'Basic']) {
     await page.getByRole('button', { name: '+ Add card' }).click()
-    await page.getByLabel('Bank name').fill('Example Bank')
-    await page.getByLabel('Card name').fill(name)
-    await page.getByLabel('Card type').selectOption(type)
+    await page.getByLabel('Choose a card').selectOption(name.toLowerCase())
+    await expect(page.getByLabel('Bank name')).toHaveCount(0)
+    await expect(page.getByLabel('Card name')).toHaveCount(0)
+    await expect(page.getByLabel('Card type')).toHaveCount(0)
     await expect(page.getByLabel('Who can see it')).toHaveValue('0')
     await fitsViewport(page)
     await page.getByRole('button', { name: 'Save card' }).click()
@@ -173,11 +177,8 @@ test('login, wallet, editor and profile adapt to phone, tablet and desktop width
 
   for (const name of ['Rewards', 'Basic']) {
     await page.getByRole('button', { name: '+ Add card' }).click()
-    await page.getByLabel('Bank name').fill('Example Bank')
-    await page.getByLabel('Card name').fill(name)
-    const bank = await page.getByLabel('Bank name').boundingBox()
-    const cardName = await page.getByLabel('Card name').boundingBox()
-    expect(cardName!.x).toBeGreaterThan(bank!.x)
+    await page.getByLabel('Choose a card').selectOption(name.toLowerCase())
+    await fitsViewport(page)
     await page.getByRole('button', { name: 'Save card' }).click()
     await expect(page.getByRole('heading', { name: 'Example Bank · ' + name })).toBeVisible()
   }
@@ -228,8 +229,7 @@ test('compare and edit an instant offer with cashback', async ({ page }) => {
   await page.getByLabel('Password again').fill(password)
   await page.getByRole('button', { name: 'Create account' }).click()
   await page.getByText('+ Add card').click()
-  await page.getByLabel('Bank name').fill('River')
-  await page.getByLabel('Card name').fill('Blue')
+  await page.getByLabel('Choose a card').selectOption('blue')
   await page.getByText('Save card', { exact:true }).click()
   await expect(page.getByRole('heading',{name:'River · Blue'})).toBeVisible()
   await page.getByText('New purchase').click()

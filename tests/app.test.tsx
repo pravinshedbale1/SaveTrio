@@ -4,6 +4,8 @@ import { MemoryRouter } from 'react-router-dom'
 import App from '../src/App'
 import type { AccountService, Account } from '../src/data/contracts'
 
+vi.mock('../src/data/catalog', () => ({ loadCatalog: vi.fn() }))
+
 const example: Account = { uid: 'fictional', name: 'Mira', email: 'mira@example.com', verified: false, passwordProvider: true }
 function service(account: Account | null = null): AccountService {
   return {
@@ -81,22 +83,29 @@ describe('account screens and wallet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }))
     await waitFor(() => expect(adapter.register).toHaveBeenCalledWith('Mira', 'mira@example.com', 'fictional1234567890'))
   })
-  it('shows card defaults and privacy warning and rejects a long number before saving', async () => {
+  it('requires a catalog selection and starts every new wallet card private', async () => {
     const adapter = service(example)
+    const { loadCatalog } = await import('../src/data/catalog')
+    vi.mocked(loadCatalog).mockResolvedValueOnce([]).mockResolvedValueOnce([
+      { id: 'rewards', bank: 'Example Bank', name: 'Rewards', type: 'credit' },
+    ])
     mount(adapter)
     await waitFor(() => expect(screen.getByRole('button', { name: '+ Add card' })).toBeEnabled())
     fireEvent.click(screen.getByRole('button', { name: '+ Add card' }))
-    expect(screen.getByLabelText('Who can see it')).toHaveValue('0')
-    fireEvent.change(screen.getByLabelText('Who can see it'), { target: { value: '2' } })
-    expect(screen.getByText(/people may guess it is you/i)).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Bank name'), { target: { value: 'Example Bank' } })
-    fireEvent.change(screen.getByLabelText('Card name'), { target: { value: '1234 5678 9012 3456' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save card' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('Please remove long numbers')
+    expect(await screen.findByText(/catalog is empty/i)).toBeVisible()
+    expect(screen.getByText('Save card')).toBeDisabled()
+    fireEvent.click(screen.getByText('Cancel'))
+    fireEvent.click(screen.getByText('+ Add card'))
+    const picker = await screen.findByLabelText('Choose a card')
+    expect(screen.queryByLabelText('Bank name')).toBeNull()
+    expect(screen.queryByLabelText('Card name')).toBeNull()
+    expect(screen.queryByLabelText('Card type')).toBeNull()
+    expect(screen.getByText('Save card')).toBeDisabled()
     expect(adapter.saveCard).not.toHaveBeenCalled()
-    fireEvent.change(screen.getByLabelText('Card name'), { target: { value: 'Rewards' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Save card' }))
-    await waitFor(() => expect(adapter.saveCard).toHaveBeenCalledWith('fictional', expect.any(String), expect.objectContaining({ maxLevel: 2, name: 'Rewards' }), true))
+    fireEvent.change(picker, { target: { value: 'rewards' } })
+    fireEvent.click(screen.getByText('Save card'))
+    await waitFor(() => expect(adapter.saveCard).toHaveBeenCalledWith('fictional', expect.any(String),
+      expect.objectContaining({ maxLevel: 0, name: 'Rewards', bank: 'Example Bank', type: 'credit', catalogId: 'rewards' }), true))
   })
   it('shows discount defaults and profile verification and deletion confirmation', async () => {
     mount(service(example), '/discounts')

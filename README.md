@@ -6,7 +6,7 @@ Savetrio helps people keep track of their cards and company or family discounts.
 
 ## Shared card catalog
 
-Members can open **Browse card catalog** in My cards, select **Use in my wallet**, review visibility and save. The default is Nobody. Reopen the catalog to see updated entries.
+In **My cards**, tap **+ Add card**, select a card from **Choose a card** and tap **Save card**. Only the admin can enter the bank, card name and type. If your card is missing, ask the admin to add it. Every new card starts at Nobody. Use **Edit** to change visibility or pause a saved card.
 
 Catalog administrators sign in at `#/admin` using their assigned email and password. The admin session is separate from the wallet and ends on reload. Use **Add to catalog** to publish a bank, card name and type. Choose **Edit** on a published entry and **Save changes** to update the same entry. Previously saved wallet copies keep their details.
 

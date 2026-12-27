@@ -12,29 +12,35 @@ function newRecordId() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), value => value.toString(16).padStart(2, '0')).join('')
 }
 
-function CardForm({ initial, save, cancel }: { initial: Card; save: (card: Card) => Promise<void>; cancel: () => void }) {
+function CardForm({ initial, create, save, cancel }: { initial: Card; create: boolean; save: (card: Card) => Promise<void>; cancel: () => void }) {
   const [card, setCard] = useState(initial)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (create && !card.catalogId) return
     setBusy(true)
     setError('')
-    try { await save({ ...card, bank: validateLabel(card.bank), name: validateLabel(card.name) }) }
+    try { await save(card) }
     catch (e) { setError(errorMessage(e)) }
     finally { setBusy(false) }
   }
   return <form className="entry-form form-stack" onSubmit={submit}>
-    <Field label="Bank name"><input required placeholder="e.g. HDFC" value={card.bank} onChange={e => setCard({ ...card, bank: e.target.value })} /></Field>
-    <Field label="Card name"><input required placeholder="e.g. Millennia" value={card.name} onChange={e => setCard({ ...card, name: e.target.value })} /></Field>
-    <Field label="Card type"><select value={card.type} onChange={e => setCard({ ...card, type: e.target.value as Card['type'] })}><option value="credit">Credit</option><option value="debit">Debit</option></select></Field>
-    <Field label="Who can see it"><select value={card.maxLevel} onChange={e => setCard({ ...card, maxLevel: Number(e.target.value) as Card['maxLevel'] })}>
+    {create ? <CardCatalog choose={({ id, bank, name, type }) => {
+      setError('')
+      setCard({ ...card, catalogId: id, bank, name, type })
+    }} /> : <div>
+      <h3>{card.bank} · {card.name}</h3>
+      <p>{card.type === 'credit' ? 'Credit' : 'Debit'} card</p>
+    </div>}
+    {create && <p className="hint">New cards are private. You can change visibility after saving.</p>}
+    <Field label="Who can see it"><select disabled={create} value={card.maxLevel} onChange={e => setCard({ ...card, maxLevel: Number(e.target.value) as Card['maxLevel'] })}>
       {visibility.map((label, value) => <option key={value} value={value}>{label}</option>)}
     </select></Field>
     {card.maxLevel >= 2 && <p className="hint warning">{privacyWarning}</p>}
     <label className="checkbox"><input type="checkbox" checked={card.paused} onChange={e => setCard({ ...card, paused: e.target.checked })} /> Pause this card</label>
     <Message>{error}</Message>
-    <div className="actions"><button type="button" className="secondary" disabled={busy} onClick={cancel}>Cancel</button><button className="primary" disabled={busy}>{busy ? 'Saving…' : 'Save card'}</button></div>
+    <div className="actions"><button type="button" className="secondary" disabled={busy} onClick={cancel}>Cancel</button><button className="primary" disabled={busy || (create && !card.catalogId)}>{busy ? 'Saving…' : 'Save card'}</button></div>
   </form>
 }
 
@@ -130,10 +136,7 @@ export function Wallet({ service, uid, name, initialTab = 'cards' }: {
       </div>
       <Message>{error}</Message>
       {error && <button className="text-link" onClick={() => { setError(''); setRetry(n => n + 1) }}>Retry loading</button>}
-      {tab === 'cards' && !editing && !busy && service === accountService && <CardCatalog key={uid} choose={entry => {
-        setEditingCard({ id: newRecordId(), value: { ...newCard(), ...entry }, create: true })
-      }} />}
-      {editingCard && <CardForm initial={editingCard.value} cancel={() => setEditingCard(null)} save={async card => { await service.saveCard(uid, editingCard.id, card, editingCard.create); setEditingCard(null) }} />}
+      {editingCard && <CardForm create={editingCard.create} initial={editingCard.value} cancel={() => setEditingCard(null)} save={async card => { await service.saveCard(uid, editingCard.id, card, editingCard.create); setEditingCard(null) }} />}
       {editingDiscount && <DiscountForm initial={editingDiscount.value} cancel={() => setEditingDiscount(null)} save={async discount => { await service.saveDiscount(uid, editingDiscount.id, discount, editingDiscount.create); setEditingDiscount(null) }} />}
       {!records && !error && <p role="status" className="empty">Loading your {tab}…</p>}
       {records?.length === 0 && !editing && <div className="empty"><strong>No {tab} yet</strong><p>Add your first {tab === 'cards' ? 'card' : 'discount'} to get started.</p></div>}

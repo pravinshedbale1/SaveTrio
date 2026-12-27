@@ -143,11 +143,12 @@ Every requirement has one number. “Existing” means a common feature or appro
 
 #### R3 — My cards
 
-- **What it does** — Lets users add, view, edit and delete cards by bank name, card name and credit or debit type.
+- **What it does** — Lets members choose cards from the admin catalog and manage their private wallet settings.
 - **Why it is needed** — Savetrio needs to know which offers match the user's actual cards.
 - **Existing or new** — Existing (SaveSage and historical benny).
 - **It's done when...**
-  - A user can add both a credit card and a debit card, edit them and delete them.
+  - Members select a credit or debit card from the admin catalog. Only admins enter or edit the bank, card name and type.
+  - Members can change visibility, pause, resume and delete their saved cards. Catalog changes do not rewrite saved wallet cards.
   - Card records contain the required names and type. They never contain card numbers, CVVs, expiry dates, PINs or OTPs.
   - All newly added cards have “Nobody” visibility, including cards added before phase 2 is completed.
 
