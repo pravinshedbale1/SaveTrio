@@ -58,7 +58,7 @@ service cloud.firestore {
 
     match /cardCatalog/{id} {
       allow read: if request.auth != null && active(request.auth.uid);
-      allow create: if request.auth != null && active(request.auth.uid)
+      allow create, update: if request.auth != null && active(request.auth.uid)
         && exists(/databases/$(database)/documents/catalogAdmins/$(request.auth.uid))
         && fields(request.resource.data, ['bank', 'name', 'type'])
         && safeLabel(request.resource.data.bank) && safeLabel(request.resource.data.name)

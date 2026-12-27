@@ -4,6 +4,12 @@
 
 Savetrio helps people keep track of their cards and company or family discounts. The first phase will also compare eligible savings across stores.
 
+## Shared card catalog
+
+Members can open **Browse card catalog** in My cards, select **Use in my wallet**, review visibility and save. The default is Nobody. Reopen the catalog to see updated entries.
+
+Catalog administrators sign in at `#/admin` using their assigned email and password. The admin session is separate from the wallet and ends on reload. Use **Add to catalog** to publish a bank, card name and type. Choose **Edit** on a published entry and **Save changes** to update the same entry. Previously saved wallet copies keep their details.
+
 ## My circle
 
 Open **My circle**, tap **Invite** and share the link with one person. The first acceptance or decline closes it. It expires after 48 hours. Each member can privately choose Family or Friend. Removal ends both sides of the connection. Blocking also prevents reconnection until the block is lifted.
