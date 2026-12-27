@@ -130,7 +130,7 @@ export function Wallet({ service, uid, name, initialTab = 'cards' }: {
       </div>
       <Message>{error}</Message>
       {error && <button className="text-link" onClick={() => { setError(''); setRetry(n => n + 1) }}>Retry loading</button>}
-      {tab === 'cards' && !editing && !busy && service === accountService && <CardCatalog key={uid} uid={uid} choose={entry => {
+      {tab === 'cards' && !editing && !busy && service === accountService && <CardCatalog key={uid} choose={entry => {
         setEditingCard({ id: newRecordId(), value: { ...newCard(), ...entry }, create: true })
       }} />}
       {editingCard && <CardForm initial={editingCard.value} cancel={() => setEditingCard(null)} save={async card => { await service.saveCard(uid, editingCard.id, card, editingCard.create); setEditingCard(null) }} />}

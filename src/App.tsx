@@ -1,3 +1,4 @@
+import { CatalogAdmin } from './pages/CatalogAdmin'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, Route, Routes, useSearchParams } from 'react-router-dom'
 import { accountService } from './data/account'
@@ -43,7 +44,14 @@ function SignedIn({ account, service }: { account: UserAccount; service: Account
   </Routes>
 }
 
-export default function App({ service = accountService, showEmail = import.meta.env.VITE_SHOW_EMAIL_PASSWORD !== 'false' }: { service?: AccountService; showEmail?: boolean }) {
+export default function App(props: { service?: AccountService; showEmail?: boolean }) {
+  return <Routes>
+    <Route path="/admin" element={<CatalogAdmin />} />
+    <Route path="*" element={<MemberApp {...props} />} />
+  </Routes>
+}
+
+function MemberApp({ service = accountService, showEmail = import.meta.env.VITE_SHOW_EMAIL_PASSWORD !== 'false' }: { service?: AccountService; showEmail?: boolean }) {
   const [account, setAccount] = useState<UserAccount | null | undefined>()
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)

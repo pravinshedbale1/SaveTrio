@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 
-async function register(page: Page, name: string) {
+async function register(page: Page, name: string, email = randomUUID() + '@example.com') {
   await page.getByRole('link', { name: 'Create account' }).click()
   await page.getByLabel('Name', { exact: true }).fill(name)
-  await page.getByLabel('Email', { exact: true }).fill(randomUUID() + '@example.com')
+  await page.getByLabel('Email', { exact: true }).fill(email)
   await page.getByLabel('Password', { exact: true }).fill('FictionalBrowser123!')
   await page.getByLabel('Password again').fill('FictionalBrowser123!')
   await page.getByRole('button', { name: 'Create account' }).click()
@@ -55,17 +55,26 @@ test('two phone sessions connect through registration, mark privately and discon
 
 test('catalog admin publishes a label and a member saves a private copy', async ({ page, browser, request }) => {
   await page.goto('./')
-  await register(page, 'Ella')
+  const adminEmail = randomUUID() + '@example.com'
+  await register(page, 'Ella', adminEmail)
   await expect(page.getByRole('link', { name: 'My circle' })).toBeVisible()
   const headers = { Authorization: 'Bearer owner' }
   const accounts = await request.get('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-savetrio/accounts:batchGet', { headers })
-  const { users } = await accounts.json() as { users: { displayName: string; localId: string }[] }
-  const uid = users.find(person => person.displayName === 'Ella')!.localId
+  const { users } = await accounts.json() as { users: { email: string; localId: string }[] }
+  const uid = users.find(person => person.email === adminEmail)!.localId
   const role = await request.patch('http://127.0.0.1:8080/v1/projects/demo-savetrio/databases/(default)/documents/catalogAdmins/' + uid, {
     headers, data: { fields: { enabled: { booleanValue: true } } },
   })
   expect(role.ok()).toBe(true)
   await page.getByText('Browse card catalog').click()
+  await expect(page.getByText('The catalog is empty.')).toBeVisible()
+  await expect(page.getByText('Add to catalog')).toHaveCount(0)
+  await page.goto('./#/admin')
+  await expect(page.getByRole('heading', { name: 'Admin sign in' })).toBeVisible()
+  await expect(page.getByText('Create account')).toHaveCount(0)
+  await page.getByLabel('Admin email').fill(adminEmail)
+  await page.getByLabel('Password', { exact: true }).fill('FictionalBrowser123!')
+  await page.getByText('Sign in as admin').click()
   await page.getByLabel('Bank name').fill('Sample Bank')
   await page.getByLabel('Card name').fill('Travel')
   await page.getByLabel('Card type').selectOption('debit')
@@ -73,15 +82,34 @@ test('catalog admin publishes a label and a member saves a private copy', async 
   await expect(page.getByText('Added to the shared catalog.')).toBeVisible()
   const member = await browser.newPage({ viewport: { width: 360, height: 800 } })
   await member.goto('./')
-  await register(member, 'Noel')
+  const memberEmail = randomUUID() + '@example.com'
+  await register(member, 'Noel', memberEmail)
   await member.getByText('Browse card catalog').click()
   await member.getByText('Use in my wallet').click()
   await expect(member.getByLabel('Who can see it')).toHaveValue('0')
   await expect(member.getByLabel('Card type')).toHaveValue('debit')
   await member.getByRole('button', { name: 'Save card' }).click()
   await expect(member.getByRole('heading', { name: 'Sample Bank · Travel' })).toBeVisible()
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await expect(page.getByLabel('Card name')).toHaveValue('Travel')
+  await page.getByLabel('Card name').fill('Travel Plus')
+  await page.getByText('Save changes').click()
+  await expect(page.getByText('Catalog entry updated.')).toBeVisible()
+  await expect(page.getByText('Published cards (1)')).toBeVisible()
+  await page.getByText('Log out').click()
+  await expect(page.getByText('Sign in as admin')).toBeVisible()
   await member.getByText('Browse card catalog').click()
+  await expect(member.getByText(/Sample Bank · Travel Plus/)).toBeVisible()
+  await expect(member.getByRole('heading', { name: 'Sample Bank · Travel', exact: true })).toBeVisible()
   await expect(member.getByText('Use in my wallet')).toBeVisible()
   await expect(member.getByText('Add to catalog')).toHaveCount(0)
+  await member.goto('./#/admin')
+  await member.getByLabel('Admin email').fill(memberEmail)
+  await member.getByLabel('Password', { exact: true }).fill('FictionalBrowser123!')
+  await member.getByText('Sign in as admin').click()
+  await expect(member.getByText('This account does not have catalog access.')).toBeVisible()
+  await expect(member.getByText('Add to catalog')).toHaveCount(0)
+  await member.goto('./#/')
+  await expect(member.getByRole('link', { name: 'My circle' })).toBeVisible()
   await member.close()
 })
