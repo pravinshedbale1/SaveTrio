@@ -1,36 +1,40 @@
-import { useState } from 'react'
-import { loadCatalog, type CatalogEntry } from '../data/catalog'
-import { errorMessage } from '../lib/messages'
-import { Message } from './Fields'
+import { useEffect, useState } from 'react'
+import { loadCatalog, type CatalogRecord } from '../data/catalog'
+import { Field, Message } from './Fields'
 
-type Catalog = Awaited<ReturnType<typeof loadCatalog>>
+export function CardCatalog({ choose }: { choose: (entry: CatalogRecord) => void }) {
+  const [entries, setEntries] = useState<CatalogRecord[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [retry, setRetry] = useState(0)
 
-export function CardCatalog({ choose }: { choose: (entry: CatalogEntry) => void }) {
-  const [catalog, setCatalog] = useState<Catalog | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  useEffect(() => {
+    let current = true
+    loadCatalog().then(records => {
+      if (current) setEntries(records)
+    }, () => {
+      if (current) setFailed(true)
+    })
+    return () => { current = false }
+  }, [retry])
 
-  async function run(action: () => Promise<void>) {
-    setBusy(true)
-    setError('')
-    try { await action() }
-    catch (error) { setError(errorMessage(error)) }
-    finally { setBusy(false) }
-  }
-
-  return <div className="my-3">
-    <button className="text-link" disabled={busy} aria-expanded={!!catalog} onClick={() => {
-      if (catalog) setCatalog(null)
-      else void run(async () => setCatalog(await loadCatalog()))
-    }}>{catalog ? 'Close card catalog' : 'Browse card catalog'}</button>
-    <Message>{error}</Message>
-    {catalog && <section className="record">
-      <h3>Shared card catalog</h3>
-      {catalog.length === 0 && <p>The catalog is empty.</p>}
-      {catalog.map(({ id, bank, name, type }) => <div className="my-3" key={id}>
-        <p>{bank} · {name} ({type})</p>
-        <button className="secondary" disabled={busy} onClick={() => choose({ bank, name, type })}>Use in my wallet</button>
-      </div>)}
-    </section>}
+  if (failed) return <div>
+    <Message>Could not load the card catalog.</Message>
+    <button type="button" className="text-link" onClick={() => {
+      setFailed(false)
+      setRetry(n => n + 1)
+    }}>Retry</button>
   </div>
+  if (!entries) return <p role="status">Loading card catalog…</p>
+  if (!entries.length) return <p role="status">The catalog is empty. Ask the admin to add your card.</p>
+  return <Field label="Choose a card">
+    <select required defaultValue="" onChange={event => {
+      const entry = entries.find(item => item.id === event.target.value)
+      if (entry) choose(entry)
+    }}>
+      <option value="" disabled>Select from the catalog</option>
+      {entries.map(entry => <option key={entry.id} value={entry.id}>
+        {entry.bank} · {entry.name} ({entry.type})
+      </option>)}
+    </select>
+  </Field>
 }

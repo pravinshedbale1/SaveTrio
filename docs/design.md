@@ -17,7 +17,7 @@ Firebase Authentication owns sign-in, email and password handling. Firestore hol
 | Path | Phase and requirements | Fields and small example |
 | --- | --- | --- |
 | `users/{uid}` | P1 R1–R2, R8–R9 | displayName = Mira, state = active, cleanupStep = empty, createdAt = 23 Dec 09:00. State can move to deleting. |
-| `users/{uid}/cards/{code}` | P1 R3, P2 R13 | bank = HDFC, name = Millennia, type = credit, maxLevel = 0, paused = false, version = 1. The random document code is C7. |
+| `users/{uid}/cards/{code}` | P1 R3, P2 R13 | catalogId = C1, bank = HDFC, name = Millennia, type = credit, maxLevel = 0, paused = false, version = 1. The random document code is C7. |
 | `users/{uid}/discounts/{code}` | P1 R4, P2 R17 | kind = company, brand = Example Store, percent = 10, amount = empty, cap = ₹2,000, endsAt = 31 Dec 23:59, audience = Family, stillEmployed = true, together = Yes, version = 2. Code D4. |
 | `retiredAccounts/{uid}` | P1 R8 | retired = true. Minimal permanent account ID marker, readable only by the former owner with an authenticated session. Prevents profile recreation after deletion. |
 | `users/{uid}/purchases/{purchase}` | P1 R5–R7 | product = Phone, stores = [Example Store, ₹70,000, delivery ₹100, offers below], updatedAt = 23 Dec 10:00. Store and offer lists live inside this private record. |

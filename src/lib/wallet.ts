@@ -1,4 +1,6 @@
 export type Card = {
+  // Older wallet entries predate the shared catalog.
+  catalogId?: string
   bank: string
   name: string
   type: 'credit' | 'debit'

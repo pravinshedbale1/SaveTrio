@@ -25,11 +25,17 @@ service cloud.firestore {
     }
 
     function validCard(data) {
-      return fields(data, ['bank', 'name', 'type', 'maxLevel', 'paused', 'version'])
+      return data.keys().hasOnly(['catalogId', 'bank', 'name', 'type', 'maxLevel', 'paused', 'version'])
         && safeLabel(data.bank) && safeLabel(data.name)
         && data.type in ['credit', 'debit']
         && data.maxLevel is int && data.maxLevel >= 0 && data.maxLevel <= 3
         && data.paused is bool && data.version is int;
+    }
+
+    function fromCatalog(card) {
+      return card.maxLevel == 0 && card.catalogId is string && card.catalogId.matches('[A-Za-z0-9_-]{1,128}')
+        && get(/databases/$(database)/documents/cardCatalog/$(card.catalogId)).data
+          == {'bank': card.bank, 'name': card.name, 'type': card.type};
     }
 
     function date(value) {
@@ -83,8 +89,9 @@ service cloud.firestore {
         allow read: if isOwner(uid);
         allow delete: if isOwner(uid) && !existsAfter(/databases/$(database)/documents/users/$(uid)/shared/$(id));
         allow create: if isOwner(uid) && active(uid) && validCard(request.resource.data)
-          && request.resource.data.version == 1;
+          && request.resource.data.version == 1 && fromCatalog(request.resource.data);
         allow update: if isOwner(uid) && active(uid) && validCard(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paused', 'maxLevel', 'version'])
           && !existsAfter(/databases/$(database)/documents/users/$(uid)/shared/$(id))
           && request.resource.data.version == resource.data.version + 1;
       }

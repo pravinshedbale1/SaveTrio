@@ -8,7 +8,7 @@ import { newCard, newDiscount } from '../src/lib/wallet'
 let env: RulesTestEnvironment
 const owner = 'owner-fictional'
 const stranger = 'other-fictional'
-const card = { ...newCard(), bank: 'Example Bank', name: 'Rewards' }
+const card = { ...newCard(), catalogId: 'rewards', bank: 'Example Bank', name: 'Rewards' }
 const discount = { ...newDiscount(), brand: 'Example Brand', store: 'Example Store', value: 1000, endsAt: '2027-12-31' }
 const profile = () => ({ displayName: 'Fictional Person', state: 'active', createdAt: serverTimestamp() })
 
@@ -16,6 +16,9 @@ beforeAll(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-savetrio',
     firestore: { rules: await readFile('firestore.rules', 'utf8') },
+  })
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), 'cardCatalog/rewards'), { bank: card.bank, name: card.name, type: card.type })
   })
 })
 afterAll(async () => env?.cleanup())
@@ -336,4 +339,36 @@ it('limits catalog publishing to the appointed admin and keeps wallets private',
   await assertFails(deleteDoc(doc(admin, path)))
   await assertFails(setDoc(doc(admin, 'users/catalogReader/cards/example'), card))
   await assertFails(getDocs(collection(admin, 'users/catalogReader/cards')))
+})
+
+it('requires a private catalog copy and keeps identity fixed on new and legacy cards', async () => {
+  const db = env.authenticatedContext('cardPicker').firestore()
+  await setDoc(doc(db, 'users/cardPicker'), profile())
+  const ref = doc(db, 'users/cardPicker/cards/choice')
+  const legacy = doc(db, 'users/cardPicker/cards/legacy')
+  const legacyCard = { ...newCard(), bank: 'Old Bank', name: 'Old Rewards' }
+  await env.withSecurityRulesDisabled(async context => {
+    await setDoc(doc(context.firestore(), legacy.path), legacyCard)
+  })
+  await assertFails(setDoc(ref, legacyCard))
+  await assertFails(setDoc(ref, { ...card, catalogId: 'unknown' }))
+  await assertFails(setDoc(ref, { ...card, catalogId: 'foo/bar/baz' }))
+  await assertFails(setDoc(ref, { ...card, name: 'Custom' }))
+  await assertFails(setDoc(ref, { ...card, bank: 'Other' }))
+  await assertFails(setDoc(ref, { ...card, type: 'debit' }))
+  await assertFails(setDoc(ref, { ...card, maxLevel: 1 }))
+  await assertSucceeds(setDoc(ref, card))
+  for (const change of [{ name: 'New' }, { type: 'debit' }, { bank: 'Other' }, { catalogId: 'example' }]) {
+    await assertFails(updateDoc(ref, { ...change, version: 2 }))
+  }
+  await assertFails(setDoc(ref, { ...newCard(), bank: card.bank, name: card.name, version: 2 }))
+  await assertFails(updateDoc(legacy, { catalogId: 'rewards', version: 2 }))
+  await assertSucceeds(updateDoc(legacy, { paused: true, version: 2 }))
+  await assertSucceeds(deleteDoc(legacy))
+  await env.withSecurityRulesDisabled(async context => {
+    await updateDoc(doc(context.firestore(), 'cardCatalog/rewards'), { name: 'Renamed' })
+  })
+  await assertFails(setDoc(doc(db, 'users/cardPicker/cards/stale'), card))
+  await assertSucceeds(updateDoc(ref, { maxLevel: 1, version: 2 }))
+  await assertSucceeds(deleteDoc(ref))
 })

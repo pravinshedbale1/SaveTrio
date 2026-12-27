@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { seedCatalog } from './catalogFixture'
 import { afterAll, describe, expect, it } from 'vitest'
 import { applyActionCode, confirmPasswordReset, GoogleAuthProvider, signInWithCredential } from 'firebase/auth'
 import { collection, doc, getDocFromServer, getDocsFromServer, terminate, updateDoc, writeBatch } from 'firebase/firestore'
@@ -25,6 +26,7 @@ afterAll(async () => {
 
 describe('auth and private wallet with real emulator SDK calls', () => {
   it('registers, sends verification, logs out, logs in, keeps cards and discounts and deletes data', async () => {
+    await seedCatalog()
     await service.register('Fictional Test', email, password)
     const user = account()
     expect(user.name).toBe('Fictional Test')
@@ -33,8 +35,8 @@ describe('auth and private wallet with real emulator SDK calls', () => {
     const profile = await getDocFromServer(doc(db, 'users', user.uid))
     expect(Object.keys(profile.data()!).sort()).toEqual(['createdAt', 'displayName', 'state'])
     expect(JSON.stringify(profile.data())).not.toContain(password)
-    await service.saveCard(user.uid, 'card1', { ...newCard(), bank: 'Example Bank', name: 'Rewards' }, true)
-    await service.saveCard(user.uid, 'card2', { ...newCard(), bank: 'Example Bank', name: 'Basic', type: 'debit' }, true)
+    await service.saveCard(user.uid, 'card1', { ...newCard(), catalogId: 'rewards', bank: 'Example Bank', name: 'Rewards' }, true)
+    await service.saveCard(user.uid, 'card2', { ...newCard(), catalogId: 'basic', bank: 'Example Bank', name: 'Basic', type: 'debit' }, true)
     await service.saveDiscount(user.uid, 'discount1', { ...newDiscount(), brand: 'Example Brand', store: 'Example Store', value: 1000, endsAt: '2027-12-31' }, true)
     await expect(service.saveCard(user.uid, 'unsafe', { ...newCard(), bank: 'Example Bank', name: '1234567890123456' }, true)).rejects.toThrow('long numbers')
     await service.logout()
@@ -46,12 +48,12 @@ describe('auth and private wallet with real emulator SDK calls', () => {
     const cards = await getDocsFromServer(collection(db, 'users', user.uid, 'cards'))
     expect(cards.size).toBe(2)
     expect(cards.docs[0].data().maxLevel).toBe(0)
-    const original = { ...newCard(), bank: 'Example Bank', name: 'Rewards' }
+    const original = { ...newCard(), catalogId: 'rewards', bank: 'Example Bank', name: 'Rewards' }
     await service.saveCard(user.uid, 'card1', { ...original, paused: true })
     await expect(service.saveCard(user.uid, 'card1', { ...original, maxLevel: 3 })).rejects.toThrow('changed')
     await service.remove(user.uid, 'cards', 'card2')
     await expect(service.saveCard(user.uid, 'card2', { ...original, name: 'Basic' })).rejects.toThrow('deleted')
-    await service.saveCard(user.uid, 'card2-new', { ...original, name: 'Basic', type: 'debit' }, true)
+    await service.saveCard(user.uid, 'card2-new', { ...original, catalogId: 'basic', name: 'Basic', type: 'debit' }, true)
     const d = await getDocFromServer(doc(db, 'users', user.uid, 'discounts', 'discount1'))
     expect(d.data()).toMatchObject({ audience: 'Not sure', together: 'Not sure' })
     // Emulator captures verification and reset links instead of sending real email.
@@ -84,7 +86,7 @@ describe('auth and private wallet with real emulator SDK calls', () => {
     await service.login(email, resetPassword)
     // Exercise a second cleanup page under the Firestore batch lookup limit.
     await Promise.all(Array.from({ length: 21 }, (_, index) =>
-      service.saveCard(user.uid, "extra-" + index, { ...newCard(), bank: "Example Bank", name: "Basic" }, true)))
+      service.saveCard(user.uid, "extra-" + index, { ...newCard(), catalogId: 'basic', bank: 'Example Bank', name: 'Basic', type: 'debit' }, true)))
     await service.deleteAccount(resetPassword)
     expect(auth.currentUser).toBeNull()
     await expect(service.login(email, resetPassword)).rejects.toThrow()
