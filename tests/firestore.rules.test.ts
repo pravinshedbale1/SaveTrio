@@ -1,7 +1,7 @@
 // @vitest-environment node
-import { afterAll, beforeAll, describe, it } from 'vitest'
+import { expect, afterAll, beforeAll, describe, it } from 'vitest'
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
-import { collection, deleteDoc, doc, getDoc, getDocs, query, where, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
+import { collection, onSnapshot, deleteDoc, doc, getDoc, getDocs, query, where, serverTimestamp, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
 import { readFile } from 'node:fs/promises'
 import { newCard, newDiscount } from '../src/lib/wallet'
 
@@ -218,6 +218,33 @@ describe('circle rules', () => {
     await assertFails(getDoc(doc(bob, 'users', a)))
     await assertSucceeds(getDoc(doc(alice, ready(a,b))))
     await assertSucceeds(getDoc(doc(bob, ready(b,a))))
+    const entry = { catalogId: card.catalogId, bank: card.bank, type: card.type, variant: card.name, level: 3, maxLevel: 3, code: crypto.randomUUID().replaceAll('-',''), confirmed: 1 }
+    const payload = { summary: { cards: [entry, {...entry, level: 2}], discounts: [] }, updatedAt: serverTimestamp() }
+    await assertFails(updateDoc(doc(alice, ready(a,b)), payload))
+    await assertFails(updateDoc(doc(account(c), ready(a,b)), payload))
+    for (const field of ['name','email','photoURL','uid']) {
+      await assertFails(updateDoc(doc(bob, ready(a,b)), {
+        ...payload, summary: { cards: [entry,{...entry,[field]:'hidden'}], discounts: [] }
+      }))
+    }
+    const anonymous = env.unauthenticatedContext().firestore()
+    await assertSucceeds(getDocs(collection(alice,'users',a,'ready')))
+    for (const client of [bob, account(c), anonymous]) {
+      await assertFails(getDocs(collection(client,'users',a,'ready')))
+      await assertFails(getDocs(collection(client,'users',a,'settings')))
+      await assertFails(setDoc(doc(client,'users',a,'settings','sent'), {}))
+    }
+    await assertFails(updateDoc(doc(anonymous,ready(a,b)),payload))
+    for (const change of [{bank:'Fictional Person'}, {variant:'fiction@example.com'}]) {
+      await assertFails(updateDoc(doc(bob,ready(a,b)), {
+        ...payload, summary: { cards: [{...entry,...change}], discounts: [] }
+      }))
+    }
+    await assertFails(updateDoc(doc(bob,ready(a,b)), {
+      ...payload, summary: { cards: [], discounts: ['fiction@example.com'] }
+    }))
+    await assertSucceeds(updateDoc(doc(bob, ready(a,b)), payload))
+    expect((await getDoc(doc(alice, ready(a,b)))).data()?.summary).toEqual(payload.summary)
     await assertFails(updateDoc(doc(bob, ready(b,a)), { displayName: 'Fake' }))
   })
 
@@ -371,4 +398,91 @@ it('requires a private catalog copy and keeps identity fixed on new and legacy c
   await assertFails(setDoc(doc(db, 'users/cardPicker/cards/stale'), card))
   await assertSucceeds(updateDoc(ref, { maxLevel: 1, version: 2 }))
   await assertSucceeds(deleteDoc(ref))
+})
+
+it('relays a real ready update across three emulator connections and clears it', async () => {
+  const { maintain } = await import('../src/data/ready')
+  const names = ['Pravin','Rahul','Amit','Zoya']
+  const ids = names.map(name => 'chain-' + name)
+  const clients = ids.map(id => env.authenticatedContext(id).firestore())
+  const code = crypto.randomUUID().replaceAll('-','')
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore()
+    const batch = writeBatch(db)
+    for (const [i,id] of ids.entries()) {
+      batch.set(doc(db,'users',id),{ ...profile(),displayName:names[i] })
+      batch.set(doc(db,'users',id,'settings','circle'),{ reach:true })
+      if (!i) continue
+      const members = [ids[i-1],id].sort()
+      batch.set(doc(db,'pairs',members.join('~')),{ members,state:'connected',generation:1,blockedBy:[false,false] })
+      for (const peer of [i,i-1]) {
+        batch.set(doc(db,'users',ids[peer],'ready',ids[2*i-1-peer]),{ displayName:names[2*i-1-peer],photoURL:'',generation:1 })
+      }
+    }
+    batch.set(doc(db,'cardCatalog','chain'),{ bank:card.bank,name:card.name,type:card.type })
+    batch.set(doc(db,'users',ids[3],'cards',code),{ ...card,catalogId:'chain',maxLevel:3 })
+
+    await batch.commit()
+  })
+  const received = new Map<string,unknown>()
+  const stops = ids.map((id,i) => maintain(id, hits => received.set(id,hits), clients[i] as unknown as import('firebase/firestore').Firestore))
+  try {
+    // Start counting after all initial empty summaries and comparison records arrive.
+    const changes: string[] = []
+    const initialized = new Set<string>()
+    for (const [i,id] of ids.entries()) {
+      for (const path of ['settings','ready','shared']) {
+        stops.push(onSnapshot(collection(clients[i],'users',id,path), snapshot => {
+          if (snapshot.metadata.fromCache) return
+          for (const change of snapshot.docChanges()) {
+            const value = change.doc.data()
+            if (change.doc.id === 'sent' || value.summary) initialized.add(change.doc.ref.path)
+            changes.push(path)
+          }
+        }))
+      }
+    }
+    await expect.poll(() => initialized.size,{timeout:6000}).toBe(10)
+    changes.length = 0
+    await setDoc(doc(clients[3],'users',ids[3],'shared',code),{ bank:card.bank,name:card.name,type:card.type })
+    await expect.poll(() => received.get(ids[0]),{timeout:8000}).toEqual([expect.objectContaining({friend:'Rahul',level:3,code})])
+    await expect.poll(() => changes.length).toBe(7)
+    expect(changes.sort()).toEqual(['ready','ready','ready','settings','settings','settings','shared'])
+    for (const i of [0,1]) {
+      const record = await getDoc(doc(clients[i],'users',ids[i],'ready',ids[i+1]))
+      const entries = record.data()!.summary.cards
+      expect(entries).toEqual([{ code,catalogId:'chain',bank:card.bank,variant:card.name,type:card.type,level:3-i,maxLevel:3,confirmed:expect.any(Number) }])
+    }
+    const settings = await getDocs(collection(clients[1],'users',ids[1],'settings'))
+    const sent = settings.docs.find(item => item.id === 'sent')!.data()
+    for (const digest of Object.values(sent)) expect(digest).toMatch(/^[a-f0-9]{64}$/)
+    await deleteDoc(doc(clients[3],'users',ids[3],'shared',code))
+    await expect.poll(() => received.get(ids[0]),{timeout:8000}).toEqual([])
+  } finally {
+    stops.forEach(stop => stop())
+  }
+},20000)
+
+it('loads 20 summaries with one recipient query and searches locally', async () => {
+  const { search } = await import('../src/lib/ready')
+  const buyer = 'twenty-buyer'
+  await env.withSecurityRulesDisabled(async context => {
+    const db = context.firestore()
+    const batch = writeBatch(db)
+    for (let i = 0; i < 20; i++) {
+      batch.set(doc(db,'users',buyer,'ready','peer-' + i), {
+        displayName:'Friend ' + i, photoURL:'', generation:1,
+        summary:{ cards:[{ bank:'HDFC',type:'credit',variant:'Gold',code:crypto.randomUUID().replaceAll('-',''),
+          level:i%3 + 1,maxLevel:3,confirmed:100 }],discounts:[] }
+      })
+    }
+    await batch.commit()
+  })
+  const client = env.authenticatedContext(buyer).firestore()
+  const records = await getDocs(collection(client,'users',buyer,'ready'))
+  expect(records.size).toBe(20)
+  const inbox = new Map(records.docs.map(row => [row.id,row.data().summary]))
+  expect(search(inbox,new Set()).map(hit => hit.level)).toEqual([
+    1,1,1,1,1,1,1,2,2,2,2,2,2,2,3,3,3,3,3,3
+  ])
 })

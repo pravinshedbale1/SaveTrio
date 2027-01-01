@@ -248,6 +248,7 @@ test('compare and edit an instant offer with cashback', async ({ page }) => {
 
   await page.getByText('Find options').click()
   await expect(page.getByText('₹76,000').first()).toBeVisible()
+  await expect(page.getByText("Nobody in your 3 levels has this card.")).toBeVisible()
   await expect(page.getByText('₹74,000').first()).toBeVisible()
   await fitsViewport(page)
   await page.setViewportSize({width:390,height:820})

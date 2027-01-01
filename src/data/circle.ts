@@ -125,4 +125,5 @@ export async function clearCircle(uid: string) {
     await batch.commit()
   }
   await deleteDoc(reachRef(uid))
+  if (import.meta.env.DEV && import.meta.env.VITE_USE_FIREBASE_EMULATORS !== "false") await deleteDoc(doc(db, "users", uid, "settings", "sent"))
 }

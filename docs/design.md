@@ -304,3 +304,24 @@ The same choices appear in [decisions.md](decisions.md). The section number poin
 | D18 | 10 | Demo | Create live test accounts for judges | Use an in-memory data source behind the same screens | B | Judges can switch roles, reset and finish without sign-in, billing or real requests. |
 | D19 | 3 | Deletion | Delete the sign-in account first | Withdraw access and clean up before deleting login | B | Cleanup needs authenticated access. It must be resumable after a browser closes. |
 | D20 | 8 | Weekly check | Rely on a visitor opening the app | Use a free scheduled GitHub Actions check for the public demo | B | It can check availability and run tests without live credentials or Firebase maintenance privileges. |
+
+### Prepared search in the local emulator (R14–R17)
+
+The signed-in app subscribes to its own ready collection and private wallet, shared labels, marks, discounts and settings. A ready document is addressed by the direct sender under the recipient. Connection acceptance sets up the header. Only the connected sender can update its summary. The app waits 150 ms to combine events, compares each outgoing summary and connection generation with its private sent values and batches up to five changed destinations. The wallet's random 16-byte record ID doubles as the card code. Visibility edits clear the shared label. Use **Share with my circle** again after editing.
+
+**Document counts.** These are client operations for the [emulator tests](../tests/firestore.rules.test.ts). They exclude security-rule lookups, retries, reconnects, diagnostic queries and initial background synchronization.
+
+| Operation | Reads | Writes |
+| --- | ---: | ---: |
+| First ready query with 20 friends | 20 documents in one query | 0 |
+| Search or change the offer filter after synchronization | 0 | 0 |
+| Explicitly share a saved eligible card in a warm four-person line | 1 transaction read and 7 changed documents delivered to active listeners | 7 |
+| Repeat the same summary calculation | 0 additional queries | 0 |
+
+The last card starts at the end of the line and reaches level 3 with both intermediaries online and forwarding. The transaction reads the private card and writes one shared label. Three senders each write one ready summary and one private comparison document. The emulator observed one shared label change, three summary changes and three comparison changes. The test observers count changes and add no work to the app. Saving the private card and changing its visibility precede sharing. A larger network costs one summary write per changed direction plus one comparison write per publishing app for each group of changes. These counts describe document activity, not production billing.
+
+**Limits of the experiment.** An offline intermediary delays withdrawal. The displayed time comes from the direct publisher's clock and travels with the entry. The buyer searches saved information. A sender can still invent a plausible label. The emulator rules check a maximum of 12 cards and six direct discount labels per summary. The prototype withdraws an oversized list. A live design needs a way to handle larger summaries, current block and source checks and verified tickets. Keep live indirect publication and requests disabled.
+
+The [200-person comparison](../tests/ready.test.ts) compares all codes and nearest levels before and after edits when no variant has more than three owners. For crowded variants it compares the nearest three per variant with the full traversal. A fourth card behind one friend can be absent, so an exhaustive list of all card codes cannot always match a three-entry summary. The graph test exercises the algorithm independently of the emulator document limits.
+
+The summary includes a public catalog reference for each card. Rules check its labels against that record. Private comparison values are digests. A renamed catalog item can prevent an old label from passing the check. A block can still leave an indirect match through a mutual friend. The emulator uses online clients and fictional data for this reason. A direct discount label is a category only. A Family mark selects Family eligibility and excludes Friends discounts.

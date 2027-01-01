@@ -15,6 +15,7 @@ Record one row and one detailed entry for every completed step. Use the actual m
 | 7. Price calculation and result | Build | GPT-6.2 Sol, High | Tests first and the model test in worktrees | [PR #6](https://github.com/pravinshedbale1/SaveTrio/pull/6) |
 | 8. Make four skills | Build | GPT-6.2 Sol, Medium | Skills with `$skill-creator` | [PR #8](https://github.com/pravinshedbale1/SaveTrio/pull/8) |
 | 9. My circle | Build, Test, Review | GPT-6.2 Sol, Medium | Parallel agents, Firebase emulators, Playwright and Codex review | [PR #9](https://github.com/pravinshedbale1/SaveTrio/pull/9) |
+| 10. Find help up to 3 levels, your main feature | Build | GPT-6.2 Sol, High | Git worktree and a test with 200 fictional people | [PR #14](https://github.com/pravinshedbale1/SaveTrio/pull/14) |
 
 The model and reasoning level for all four steps were verified from the local Codex session metadata. The hackathon stages are Understand, Plan, Build, Test, Review, Document, Ship and Automate. Add evidence as each stage is performed.
 
@@ -177,3 +178,14 @@ The model and reasoning level for all four steps were verified from the local Co
 - What went wrong — An unused link could restore a removed connection. Account deletion could fail on retry after the profile was gone. A former connection could still read the inviter’s details from accepted invitations.
 - What I changed or rejected — I required a link issued after removal, checked the retirement marker before retrying account deletion and replaced answered invitations with only their final state. Only inviters can list their links. Indirect discovery and help requests remain disabled.
 - Proof — [PR #9](https://github.com/pravinshedbale1/SaveTrio/pull/9)
+
+## Step 10 — Find help up to 3 levels, your main feature
+
+- Stage — Build
+- Model and level — GPT-6.2 Sol, High
+- Why this level — This is the main feature. One mistake can show the wrong person or leak a name.
+- Codex capability — Git worktree and a test with 200 fictional people.
+- Result — In the emulator, a buyer found a card three levels away using saved records. Only the direct friend was named. One query returned 20 records for 20 friends. A repeat search used zero database calls. Sharing a saved card along the four-person line caused seven writes. The 200-person tests checked every buyer before and after changes. All 33 feature tests, 18 emulator tests and 6 browser tests passed. Lint, type checking and build passed. Vite warned about the bundle size.
+- What went wrong — A fourth card of the same type could be missing from a saved record. A sender could hide a name in a card label. The app kept full outgoing copies to check for changes. A mutual friend can still show a match after a block.
+- What I changed or rejected — I compared all matches when the three-card limit allowed it and compared the nearest three for crowded types. I checked labels against the catalog, stored private digests and tested denied database writes. I kept live indirect search disabled because blocks and withdrawals still need current permission checks.
+- Proof — [PR #14](https://github.com/pravinshedbale1/SaveTrio/pull/14)
