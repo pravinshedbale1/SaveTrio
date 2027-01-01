@@ -1,3 +1,4 @@
+import type { search } from '../lib/ready'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import type { AccountService } from '../data/contracts'
@@ -161,7 +162,33 @@ function Result({ item }: { item: Comparison['options'][number] }) {
   )
 }
 
-export function Purchase({ service, uid }: { service: AccountService; uid: string }) {
+type Hits = ReturnType<typeof search>
+
+function Helpers({ hits, offers }: { hits: Hits | null, offers: Offer[] }) {
+  const [choice, choose] = useState('')
+  const labels = [...new Set(offers.filter(o => o.bank).map(o => o.bank + ' ' + o.type))]
+  const matches = hits?.filter(card => offers.some(o =>
+    (!choice || choice === o.bank + ' ' + o.type) &&
+    o.bank.trim().toLowerCase() === card.bank.toLowerCase() &&
+    (o.type === 'both' || o.type === card.type) &&
+    (!o.variant.trim() || o.variant.trim().toLowerCase() === card.variant.toLowerCase())))
+  if (!labels.length) return null
+  return <section className="form-stack">
+    <h2>Cards in your circle</h2>
+    {labels.length > 1 && <label className="field">Find a card<select value={choice} onChange={event => choose(event.target.value)}>
+      <option value="">All offers</option>
+      {labels.map(label => <option key={label}>{label}</option>)}
+    </select></label>}
+    {!matches ? <p>Waiting for circle records…</p> : !matches.length ?
+      <p>Nobody in your 3 levels has this card.</p> : matches.map(card =>
+      <article className="record wrap-anywhere" key={card.code}>
+        <strong>{card.level === 1 ? card.friend : "Someone in " + card.friend + "’s circle"} has {/^([aeiou]|hdfc|sbi|rbl)/i.test(card.bank) ? 'an' : 'a'} {card.bank} {card.type} card. Level {card.level}</strong>
+        <p className="hint">{card.confirmed ? 'Updated ' + new Date(card.confirmed).toLocaleString() : 'Update time unknown'}</p>
+      </article>)}
+  </section>
+}
+
+export function Purchase({ service, uid, hits }: { hits?: Hits | null; service: AccountService; uid: string }) {
   const [product, setProduct] = useState('')
   const [brand, setBrand] = useState('')
   const [model, setModel] = useState('')
@@ -222,6 +249,7 @@ export function Purchase({ service, uid }: { service: AccountService; uid: strin
           Prices and offers can change. Check the store and bank rules before ordering. Only cashback on your
           own card reduces your estimate.
         </p>
+        {hits !== undefined && <Helpers hits={hits} offers={stores.flatMap(store => store.offers)} />}
         {result.uncertain && (
           <p className="warning">Ask the store if both can be used together. You may save more.</p>
         )}

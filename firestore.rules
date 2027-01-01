@@ -243,6 +243,44 @@ service cloud.firestore {
     }
 
     match /users/{uid}/ready/{other} {
+      // The emulator fixture is bounded because rules cannot iterate arbitrary lists.
+      function validEntry(card) {
+        return fields(card, ['catalogId','bank','type','variant','code','level','maxLevel','confirmed'])
+          && card.catalogId is string && card.catalogId.matches('[A-Za-z0-9_-]{1,128}')
+          && get(/databases/$(database)/documents/cardCatalog/$(card.catalogId)).data
+            == {'bank': card.bank, 'name': card.variant, 'type': card.type}
+          && card.type in ['credit','debit']
+          && card.code is string && card.code.matches('[a-f0-9]{32}')
+          && card.level in [1,2,3] && card.maxLevel in [1,2,3]
+          && card.level <= card.maxLevel && card.confirmed is int && card.confirmed > 0;
+      }
+
+      function validEntries(cards) {
+        return cards is list && cards.size() <= 12
+          && (cards.size() <= 0 || validEntry(cards[0]))
+          && (cards.size() <= 1 || validEntry(cards[1]))
+          && (cards.size() <= 2 || validEntry(cards[2]))
+          && (cards.size() <= 3 || validEntry(cards[3]))
+          && (cards.size() <= 4 || validEntry(cards[4]))
+          && (cards.size() <= 5 || validEntry(cards[5]))
+          && (cards.size() <= 6 || validEntry(cards[6]))
+          && (cards.size() <= 7 || validEntry(cards[7]))
+          && (cards.size() <= 8 || validEntry(cards[8]))
+          && (cards.size() <= 9 || validEntry(cards[9]))
+          && (cards.size() <= 10 || validEntry(cards[10]))
+          && (cards.size() <= 11 || validEntry(cards[11]));
+      }
+
+      function validLabels(labels) {
+        return labels is list && labels.size() <= 6
+          && (labels.size() <= 0 || labels[0] in ['company','family'])
+          && (labels.size() <= 1 || labels[1] in ['company','family'])
+          && (labels.size() <= 2 || labels[2] in ['company','family'])
+          && (labels.size() <= 3 || labels[3] in ['company','family'])
+          && (labels.size() <= 4 || labels[4] in ['company','family'])
+          && (labels.size() <= 5 || labels[5] in ['company','family']);
+      }
+
       function matchesPair(data) {
         let pair = getAfter(pairPath(uid,other)).data;
         return pair.state == 'connected' && pair.generation == data.generation
@@ -252,6 +290,13 @@ service cloud.firestore {
             : get(/databases/$(database)/documents/invites/$(pair.token)).data.photoURL);
       }
       allow read: if isOwner(uid);
+      allow update: if database == '(default)' && request.auth.token.aud == 'demo-savetrio'
+        && isOwner(other) && connected(uid,other)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['summary','updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.summary.keys().hasOnly(['cards','discounts'])
+        && validEntries(request.resource.data.summary.cards)
+        && validLabels(request.resource.data.summary.discounts);
       allow create: if (isOwner(uid) || isOwner(other)) && matchesPair(request.resource.data);
       allow delete: if (isOwner(uid) || isOwner(other))
         && (!existsAfter(pairPath(uid,other)) || getAfter(pairPath(uid,other)).data.state == 'removed');
@@ -263,6 +308,12 @@ service cloud.firestore {
         && fields(request.resource.data, ['mark','generation'])
         && request.resource.data.mark in ['Friend','Family']
         && request.resource.data.generation == get(pairPath(uid,other)).data.generation;
+    }
+
+    match /users/{uid}/settings/{setting} {
+      allow list: if isOwner(uid) && request.auth.token.aud == "demo-savetrio";
+      allow delete: if setting == "sent" && isOwner(uid) && request.auth.token.aud == "demo-savetrio";
+      allow create, update: if active(uid) && setting == "sent" && isOwner(uid) && request.auth.token.aud == "demo-savetrio";
     }
 
     match /users/{uid}/settings/circle {

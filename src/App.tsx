@@ -1,3 +1,5 @@
+import { localCircle, maintain } from './data/ready'
+import type { search as searchCircle } from './lib/ready'
 import { CatalogAdmin } from './pages/CatalogAdmin'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, Route, Routes, useSearchParams } from 'react-router-dom'
@@ -15,6 +17,11 @@ function SignedIn({ account, service }: { account: UserAccount; service: Account
   const [error, setError] = useState('')
   const [retry, setRetry] = useState(0)
   const [search] = useSearchParams()
+  const [hits, setHits] = useState<ReturnType<typeof searchCircle> | null>(null)
+  useEffect(() => {
+    if (localCircle && service === accountService && profile?.state === 'active')
+      return maintain(account.uid, setHits)
+  }, [account, service, profile])
   const invitation = search.get('invite')
   useEffect(() => {
     let current = true
@@ -35,8 +42,8 @@ function SignedIn({ account, service }: { account: UserAccount; service: Account
     <Route path="/" element={<Wallet service={service} uid={account.uid} name={profile.displayName} />} />
     <Route path="/cards" element={<Wallet key="cards" service={service} uid={account.uid} name={profile.displayName} />} />
     <Route path="/discounts" element={<Wallet key="discounts" service={service} uid={account.uid} name={profile.displayName} initialTab="discounts" />} />
-    <Route path="/purchase" element={<Purchase service={service} uid={account.uid} />} />
-    <Route path="/results" element={<Purchase service={service} uid={account.uid} />} />
+    <Route path="/purchase" element={<Purchase hits={localCircle && service === accountService ? hits : undefined} service={service} uid={account.uid} />} />
+    <Route path="/results" element={<Purchase hits={localCircle && service === accountService ? hits : undefined} service={service} uid={account.uid} />} />
     <Route path="/account" element={profilePage} />
     <Route path="/circle" element={<Circle uid={account.uid} />} />
     <Route path="/invite/:token" element={<Invitation uid={account.uid} />} />

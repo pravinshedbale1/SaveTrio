@@ -346,9 +346,9 @@ Every requirement has one number. “Existing” means a common feature or appro
 | R12 | Remove and block | 2 | Existing | Direct removal and blocking implemented, indirect paths and requests pending |
 | R13 | Card visibility | 2 | New | Direct sharing implemented, indirect visibility pending |
 | R14 | Circle reach-through switch | 2 | New | Setting implemented, route checks pending |
-| R15 | Prepared circle records | 2 | Existing | Not started |
-| R16 | Find card help up to three levels | 2 | New | Not started |
-| R17 | Company and family discounts from level 1 | 2 | New | Not started |
+| R15 | Prepared circle records | 2 | Existing | Emulator summaries tested, live withdrawal and routing pending |
+| R16 | Find card help up to three levels | 2 | New | Emulator results tested, live permissions and savings ranking pending |
+| R17 | Company and family discounts from level 1 | 2 | New | Direct summary eligibility tested, price integration pending |
 
 ### Phase 3 — Ask and agree
 
